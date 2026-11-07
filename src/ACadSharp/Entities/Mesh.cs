@@ -1,4 +1,4 @@
-﻿using ACadSharp.Attributes;
+using ACadSharp.Attributes;
 using ACadSharp.Classes;
 using ACadSharp.Objects;
 using CSMath;
@@ -48,7 +48,9 @@ public partial class Mesh : Entity, IDxfClassDefined
 	public override string SubclassMarker => DxfSubclassMarker.Mesh;
 
 	/// <summary>
-	/// Number of subdivision level
+	/// Number of subdivision levels (DXF/DWG group code 91, 细分级别数目).
+	/// Controls display smoothness: 0 = level-0 mesh rendered as flat facets; greater than 0 = smoothed
+	/// (Gouraud-style per-vertex averaged normals, approximating the subdivided display).
 	/// </summary>
 	[DxfCodeValue(91)]
 	public int SubdivisionLevel { get; set; }
