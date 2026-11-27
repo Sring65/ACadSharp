@@ -446,15 +446,24 @@ internal class DwgFileHeaderWriterAC18 : DwgFileHeaderWriterBase<DwgFileHeaderAC
 		//0x0D	4	Preview address(long), points to the image page + page header size(0x20).
 		writer.Write((uint)((int)this._descriptors[DwgSectionDefinition.Preview].LocalSections[0].Seeker + 0x20));
 
-		//0x11	1	Dwg version (Acad version that writes the file)
+		//Version-specific first-header bytes (verified against genuine AC1018/1024/1027/1032
+		//samples): AC1032 zeroes the app-maintenance (0x12) and duplicated dwg-version
+		//(0x16-0x17) fields, while AC1018-AC1027 carry 0xFF / 0x21,0xFF.
+		bool ac1032 = this._document.Header.Version == ACadVersion.AC1032;
+		//0x11	1	Dwg version (0x21 for all AC1018-AC1032 files)
 		this._stream.WriteByte(33);
-		//0x12	1	Application maintenance release version(Acad maintenance version that writes the file)
-		this._stream.WriteByte((byte)_document.Header.MaintenanceVersion);
+		//0x12	1	Application maintenance release version. AC1018-AC1027 carry 0xFF here
+		//        (NOT the MaintenanceVersion — the 0x0B byte above holds that value); AC1032 uses 0x00.
+		this._stream.WriteByte(ac1032 ? (byte)0x00 : (byte)0xFF);
 
 		//0x13	2	Codepage
 		writer.Write(this.getFileCodePage());
-		//0x15	3	3 0x00 bytes
-		this._stream.Write(new byte[3], 0, 3);
+		//0x15	1	0x00
+		//0x16	1	Dwg version byte (0x21 for AC1018-AC1027, 0x00 for AC1032)
+		//0x17	1	0xFF for AC1018-AC1027 (duplicating 0x11-0x12 as the u16 0xFF21); AC1032 is 0x00
+		this._stream.WriteByte(0x00);
+		this._stream.WriteByte(ac1032 ? (byte)0x00 : (byte)0x21);
+		this._stream.WriteByte(ac1032 ? (byte)0x00 : (byte)0xFF);
 
 		//TODO: Write SecurityType
 		//0x18	4	SecurityType (long), see R2004 meta data, the definition is the same, paragraph 4.1.
@@ -474,10 +483,17 @@ internal class DwgFileHeaderWriterAC18 : DwgFileHeaderWriterBase<DwgFileHeaderAC
 		//0x2C	4	App info Address in stream
 		writer.Write((uint)((int)this._descriptors[DwgSectionDefinition.AppInfo].LocalSections[0].Seeker + 0x20));
 
-		//0x30	0x80	0x00 bytes
-		byte[] array = new byte[80];
-
-		this._stream.Write(array, 0, 80);
+		//0x30	4	AppInfoHistory data address (0 while we emit no AppInfoHistory section)
+		writer.Write(0u);
+		//0x34	4	0x0202 — universal constant, present in every genuine file examined
+		//        (AC1014–AC1032 sample family and empty.dwg).
+		writer.Write(0x0202u);
+		//0x38	4	Per-drawing value (0x017B in the reference sample, 0x0116 in empty.dwg —
+		//        NOT a constant). Semantics not yet confirmed; left 0, matching the ODA
+		//        "0x00 bytes" documentation for this block.
+		writer.Write(0u);
+		//0x3C	0x44	0x00 bytes
+		this._stream.Write(new byte[68], 0, 68);
 		this._stream.Write(stream.GetBuffer(), 0, (int)stream.Length);
 		this._stream.Write(DwgCheckSumCalculator.MagicSequence, 236, 20);
 	}
