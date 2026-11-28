@@ -48,7 +48,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.CurrentEntityByBlock)));
 		Data.Add(new(nameof(SingleCaseGenerator.DefaultLayer)));
 		Data.Add(new(nameof(SingleCaseGenerator.LayerTrueColor)));
-		Data.Add(new(nameof(SingleCaseGenerator.SingleMText)));
+		Data.Add(new(nameof(SingleCaseGenerator.SingleMTextCases)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleLongMText)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleMTextRotation)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleMTextSpecialCharacter)));
@@ -97,7 +97,6 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.XData)));
 		Data.Add(new(nameof(SingleCaseGenerator.XRef)));
 		Data.Add(new(nameof(SingleCaseGenerator.SPlineCreation)));
-		Data.Add(new(nameof(SingleCaseGenerator.SurfaceEntities)));
 		Data.Add(new(nameof(SingleCaseGenerator.TextAlignment)));
 		Data.Add(new(nameof(SingleCaseGenerator.InvalidEntities)));
 		Data.Add(new(nameof(SingleCaseGenerator.CreateXRecords)));
@@ -2838,13 +2837,20 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
-		public void SingleMText()
+		public void SingleMTextCases()
 		{
 			MText mtext = new MText();
-
 			mtext.Value = "HELLO I'm an MTEXT";
-
 			this.Document.Entities.Add(mtext);
+
+			MText mtextWidthHeight = new MText();
+			mtextWidthHeight.Value = "HELLO I'm an MTEXT with a width and height";
+			mtextWidthHeight.InsertPoint = new XYZ(10, 10, 0);
+			mtextWidthHeight.ColumnData.ColumnType = ColumnType.StaticColumns;
+			mtextWidthHeight.ColumnData.Heights.Add(10);
+			mtextWidthHeight.ColumnData.Heights.Add(10);
+			mtextWidthHeight.ColumnData.Heights.Add(10);
+			this.Document.Entities.Add(mtextWidthHeight);
 
 			this.AssertRoundtrip = (doc) =>
 			{
@@ -2853,6 +2859,12 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				Assert.NotNull(result);
 				EntityComparator.IsEqual(mtext, result);
 				Assert.Equal(mtext.Value, result.Value);
+
+				MText resultWidthHeight = doc.GetCadObject<MText>(mtextWidthHeight.Handle);
+
+				Assert.NotNull(resultWidthHeight);
+				EntityComparator.IsEqual(mtextWidthHeight, resultWidthHeight);
+				Assert.Equal(mtextWidthHeight.Value, resultWidthHeight.Value);
 			};
 		}
 
@@ -3136,27 +3148,6 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				Assert.NotNull(result);
 				EntityComparator.IsEqual(spline, result);
 				Assert.Equal(this.Document.ModelSpace.Entities.Count, doc.ModelSpace.Entities.Count);
-			};
-		}
-
-		public void SurfaceEntities()
-		{
-			Line line = new Line(XYZ.Zero, new XYZ(10, 10, 0));
-			this.Document.Entities.Add(line);
-
-			//Surfaces are not written yet, the writers skip them
-			this.Document.Entities.Add(new Surface());
-			this.Document.Entities.Add(new ExtrudedSurface());
-			this.Document.Entities.Add(new LoftedSurface());
-			this.Document.Entities.Add(new NurbSurface());
-			this.Document.Entities.Add(new PlaneSurface());
-			this.Document.Entities.Add(new RevolvedSurface());
-			this.Document.Entities.Add(new SweptSurface());
-
-			this.AssertRoundtrip = (doc) =>
-			{
-				Assert.NotNull(doc.GetCadObject<Line>(line.Handle));
-				Assert.Empty(doc.Entities.OfType<Surface>());
 			};
 		}
 

@@ -1,4 +1,4 @@
-using ACadSharp.Entities;
+﻿using ACadSharp.Entities;
 using ACadSharp.Objects;
 using ACadSharp.Types;
 using ACadSharp.XData;
@@ -6,6 +6,7 @@ using CSMath;
 using CSMath.Extensions;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 
 namespace ACadSharp.IO.DWG;
@@ -115,6 +116,25 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		{
 			this.writeSeqend(seqend);
 		}
+	}
+
+	private void writeChunks(MemoryStream stream)
+	{
+		stream.Position = 0L;
+
+		byte[] buffer = new byte[4096];
+		var n = stream.Read(buffer, 0, buffer.Length);
+		while (n == buffer.Length)
+		{
+			this._writer.WriteBitLong(n);
+			this._writer.WriteBytes(buffer, 0, n);
+			n = stream.Read(buffer, 0, buffer.Length);
+		}
+
+		this._writer.WriteBitLong(n);
+		this._writer.WriteBytes(buffer, 0, n);
+
+		this._writer.WriteBitLong(0);
 	}
 
 	private void writeCircle(Circle circle)
@@ -666,6 +686,21 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			case Spline spline:
 				this.writeSpline(spline);
 				break;
+			case ExtrudedSurface extrudedSurface:
+				this.writeExtrudedSurface(extrudedSurface);
+				break;
+			case LoftedSurface loftedSurface:
+				this.writeLoftedSurface(loftedSurface);
+				break;
+			case RevolvedSurface revolvedSurface:
+				this.writeRevolvedSurface(revolvedSurface);
+				break;
+			case SweptSurface sweptSurface:
+				this.writeSweptSurface(sweptSurface);
+				break;
+			case Surface surface:
+				this.writeSurface(surface);
+				break;
 			case Region region:
 				this.writeModelerGeometry(region);
 				break;
@@ -725,6 +760,34 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		this.registerObject(entity);
 
 		this.writeChildEntities(children, seqend);
+	}
+
+	private void writeExtrudedSurface(ExtrudedSurface extrudedSurface)
+	{
+		this.writeSurface(extrudedSurface);
+
+		this._writer.WriteBitDouble(extrudedSurface.DraftAngle);
+		this._writer.WriteBitDouble(extrudedSurface.DraftStartDistance);
+		this._writer.WriteBitDouble(extrudedSurface.DraftEndDistance);
+		this._writer.WriteBitDouble(extrudedSurface.TwistAngle);
+		this._writer.WriteBitDouble(extrudedSurface.ScaleFactor);
+		this._writer.WriteBitDouble(extrudedSurface.AlignAngle);
+		this._writer.WriteBit(extrudedSurface.IsSolid);
+		this._writer.WriteBitShort((short)extrudedSurface.SweepAlignment);
+		this._writer.WriteBitShort(extrudedSurface.Unknown71);
+		this._writer.WriteBit(extrudedSurface.AlignStart);
+		this._writer.WriteBit(extrudedSurface.Bank);
+		this._writer.WriteBit(extrudedSurface.BasePointSet);
+		this._writer.Write3BitDouble(extrudedSurface.ReferenceVector);
+		this._writer.WriteBit(extrudedSurface.SweepEntityTransformComputed);
+		this._writer.WriteBit(extrudedSurface.PathEntityTransformComputed);
+		this.writeMatrix4(extrudedSurface.SweepEntityTransform);
+		this.writeMatrix4(extrudedSurface.PathEntityTransform);
+
+		this._writer.Write3BitDouble(extrudedSurface.Direction);
+		this.writeMatrix4(extrudedSurface.ExtrusionTransform);
+
+		this.writeSurfaceEntityData(extrudedSurface.ClassId ?? 0, extrudedSurface.BinaryData);
 	}
 
 	private void writeFace3D(Face3D face)
@@ -1295,6 +1358,52 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		this._writer.WriteBitExtrusion(line.Normal);
 	}
 
+	private void writeLoftedSurface(LoftedSurface loftedSurface)
+	{
+		this.writeSurface(loftedSurface);
+
+		this.writeMatrix4(loftedSurface.LoftTransform);
+
+		this._writer.WriteBitShort((short)loftedSurface.CrossSections.Count);
+		this._writer.WriteBitShort((short)loftedSurface.Guides.Count);
+
+		this._writer.WriteBit(loftedSurface.Path != null);
+
+		this._writer.WriteBitDouble(loftedSurface.StartDraftAngle);
+		this._writer.WriteBitDouble(loftedSurface.EndDraftAngle);
+		this._writer.WriteBitDouble(loftedSurface.StartDraftMagnitude);
+		this._writer.WriteBitDouble(loftedSurface.EndDraftMagnitude);
+		this._writer.WriteBit(loftedSurface.ArcLengthParameterization);
+		this._writer.WriteBit(loftedSurface.NoTwist);
+		this._writer.WriteBit(loftedSurface.AlignDirection);
+		this._writer.WriteBit(loftedSurface.SimpleSurfaces);
+		this._writer.WriteBit(loftedSurface.ClosedSurfaces);
+		this._writer.WriteBit(loftedSurface.IsSolid);
+		this._writer.WriteBit(loftedSurface.RuledSurface);
+		this._writer.WriteBit(loftedSurface.VirtualGuide);
+		this._writer.WriteBitShort((short)loftedSurface.PlaneNormalLofting);
+
+		foreach (LoftedSurface.Profile cross in loftedSurface.CrossSections)
+		{
+			this.writeLoftedSurfaceProfile(cross);
+		}
+
+		foreach (LoftedSurface.Profile guide in loftedSurface.Guides)
+		{
+			this.writeLoftedSurfaceProfile(guide);
+		}
+
+		if (loftedSurface.Path != null)
+		{
+			this.writeLoftedSurfaceProfile(loftedSurface.Path);
+		}
+	}
+
+	private void writeLoftedSurfaceProfile(LoftedSurface.Profile profile)
+	{
+		this.writeSurfaceEntityData(profile.ClassId, profile.BinaryData);
+	}
+
 	private void writeLwPolyline(LwPolyline lwPolyline)
 	{
 		bool nbulges = false;
@@ -1431,6 +1540,26 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		}
 	}
 
+	private void writeMatrix4(Matrix4 matrix)
+	{
+		this._writer.WriteBitDouble(matrix.M00);
+		this._writer.WriteBitDouble(matrix.M01);
+		this._writer.WriteBitDouble(matrix.M02);
+		this._writer.WriteBitDouble(matrix.M03);
+		this._writer.WriteBitDouble(matrix.M10);
+		this._writer.WriteBitDouble(matrix.M11);
+		this._writer.WriteBitDouble(matrix.M12);
+		this._writer.WriteBitDouble(matrix.M13);
+		this._writer.WriteBitDouble(matrix.M20);
+		this._writer.WriteBitDouble(matrix.M21);
+		this._writer.WriteBitDouble(matrix.M22);
+		this._writer.WriteBitDouble(matrix.M23);
+		this._writer.WriteBitDouble(matrix.M30);
+		this._writer.WriteBitDouble(matrix.M31);
+		this._writer.WriteBitDouble(matrix.M32);
+		this._writer.WriteBitDouble(matrix.M33);
+	}
+
 	private void writeMesh(Mesh mesh)
 	{
 		//71 BS Version
@@ -1556,22 +1685,12 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		//Chapter 24 - Info
 		if (!this.R2013Plus)
 		{
-			if (hasAcisData && geometry.IsBinaryAcisData)
-			{
-				//Version 2 (SAB) has no length in the stream, the reader has to
-				//consume the rest of the object, which cannot be written along
-				//with the wireframe data and the handle stream.
-				this.notify($"Binary ACIS data cannot be written for {geometry.ObjectName} in {this._version}, the geometry will be empty", NotificationType.Warning);
-				hasAcisData = false;
-			}
-
 			//ACIS Empty bit B X If 1, then no data follows
 			this._writer.WriteBit(!hasAcisData);
 
 			if (hasAcisData)
 			{
-				this.writeModelerGeometryData(geometry);
-				return;
+				this.writeModelerGeometryData(geometry, geometry.AcisData);
 			}
 		}
 
@@ -1611,7 +1730,15 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			foreach (ModelerGeometry.Silhouette silhouette in geometry.Silhouettes)
 			{
 				//VP id BL X
-				this._writer.WriteBitLongLong(silhouette.ViewportId);
+				if (this.R2010Plus)
+				{
+					this._writer.WriteBitLongLong(silhouette.ViewportId);
+				}
+				else
+				{
+					this._writer.WriteBitLong((int)silhouette.ViewportId);
+				}
+
 				//VP Target 3BD X
 				this._writer.Write3BitDouble(silhouette.ViewportTarget);
 				//VP dir. From target 3BD X
@@ -1635,7 +1762,15 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			}
 
 			//ACIS Empty bit B X Normally 1. If 0, then acis data follows.
-			this._writer.WriteBit(true);
+			if (geometry.WireframeAcisData != null && geometry.WireframeAcisData.Length > 0)
+			{
+				this._writer.WriteBit(false);
+				this.writeModelerGeometryData(geometry, geometry.WireframeAcisData);
+			}
+			else
+			{
+				this._writer.WriteBit(true);
+			}
 		}
 
 		//R2007 +:
@@ -1654,22 +1789,25 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		}
 	}
 
-	private void writeModelerGeometryData(ModelerGeometry geometry)
+	private void writeModelerGeometryData(ModelerGeometry geometry, byte[] data)
 	{
+		short version = (short)(this._version <= ACadVersion.AC1015 ? 1 : 2);
+
 		//Unknown bit B X
-		this._writer.WriteBit(false);
+		this._writer.WriteBit(version == 1);
 
 		//Version BS Can be 1 or 2.
-		this._writer.WriteBitShort(1);
+		this._writer.WriteBitShort(version);
 
-		//Version == 1 (following 2 items repeat until Block Size is 0):
-		//Block Size BL X Number of bytes of SAT data in this block.
-		byte[] data = AcisTextCodec.Decode(geometry.AcisData);
-		this._writer.WriteBitLong(data.Length);
-		this._writer.WriteBytes(data);
-
-		//End of the blocks
-		this._writer.WriteBitLong(0);
+		switch (version)
+		{
+			case 1:
+				this.writeChunks(new MemoryStream(AcisEncryption.Encode(data)));
+				break;
+			case 2:
+				this._writer.WriteBytes(data);
+				break;
+		}
 	}
 
 	private void writeMText(MText mtext)
@@ -2388,6 +2526,26 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		this._writer.Write3BitDouble(ray.Direction);
 	}
 
+	private void writeRevolvedSurface(RevolvedSurface revolvedSurface)
+	{
+		this.writeSurface(revolvedSurface);
+
+		this._writer.WriteBitDouble(revolvedSurface.DraftAngle);
+		this._writer.WriteBitDouble(revolvedSurface.DraftStartDistance);
+		this._writer.WriteBitDouble(revolvedSurface.DraftEndDistance);
+		this._writer.WriteBitDouble(revolvedSurface.TwistAngle);
+		this._writer.WriteBit(revolvedSurface.IsSolid);
+		this._writer.WriteBit(revolvedSurface.IsCloseToAxis);
+
+		this._writer.Write3BitDouble(revolvedSurface.AxisPoint);
+		this._writer.Write3BitDouble(revolvedSurface.AxisVector);
+		this.writeMatrix4(revolvedSurface.RevolveTransform);
+		this._writer.WriteBitDouble(revolvedSurface.RevolveAngle);
+		this._writer.WriteBitDouble(revolvedSurface.StartAngle);
+
+		this.writeSurfaceEntityData(revolvedSurface.ClassId ?? 0, revolvedSurface.BinaryData);
+	}
+
 	private void writeSeqend(Seqend seqend)
 	{
 		//for empty list seqend is null
@@ -2591,6 +2749,59 @@ internal partial class DwgObjectWriter : DwgSectionIO
 					break;
 				}
 		}
+	}
+
+	private void writeSurface(Surface surface)
+	{
+		this.writeModelerGeometry(surface);
+
+		this._writer.WriteBitShort(surface.UIsolines);
+		this._writer.WriteBitShort(surface.VIsolines);
+	}
+
+	private void writeSurfaceEntityData(int classId, byte[] data)
+	{
+		this._writer.WriteBitLong(classId);
+
+		//Data size is expressed in bits
+		if (data != null && data.Length > 0)
+		{
+			this._writer.WriteBitLong(data.Length * 8);
+			this._writer.WriteBytes(data);
+		}
+		else
+		{
+			this._writer.WriteBitLong(0);
+		}
+	}
+
+	private void writeSweptSurface(SweptSurface sweptSurface)
+	{
+		this.writeSurface(sweptSurface);
+
+		this._writer.WriteBitDouble(sweptSurface.DraftAngle);
+		this._writer.WriteBitDouble(sweptSurface.DraftStartDistance);
+		this._writer.WriteBitDouble(sweptSurface.DraftEndDistance);
+		this._writer.WriteBitDouble(sweptSurface.TwistAngle);
+		this._writer.WriteBitDouble(sweptSurface.ScaleFactor);
+		this._writer.WriteBitDouble(sweptSurface.AlignAngle);
+		this._writer.WriteBit(sweptSurface.IsSolid);
+		this._writer.WriteBitShort((short)sweptSurface.SweepAlignment);
+		this._writer.WriteBitShort(sweptSurface.Unknown71);
+		this._writer.WriteBit(sweptSurface.AlignStart);
+		this._writer.WriteBit(sweptSurface.Bank);
+		this._writer.WriteBit(sweptSurface.BasePointSet);
+		this._writer.Write3BitDouble(sweptSurface.ReferenceVector);
+		this._writer.WriteBit(sweptSurface.SweepEntityTransformComputed);
+		this._writer.WriteBit(sweptSurface.PathEntityTransformComputed);
+		this.writeMatrix4(sweptSurface.SweepEntityTransform);
+		this.writeMatrix4(sweptSurface.PathEntityTransform);
+
+		this.writeMatrix4(sweptSurface.SweepTransform);
+		this.writeMatrix4(sweptSurface.PathTransform);
+
+		this.writeSurfaceEntityData(sweptSurface.ClassId ?? 0, sweptSurface.BinaryData);
+		this.writeSurfaceEntityData(sweptSurface.PathClassId ?? 0, sweptSurface.PathBinaryData);
 	}
 
 	private void writeTableEntity(TableEntity table)
@@ -2980,7 +3191,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		this._writer.WriteByte((byte)cell.EdgeFlags);
 
 		//B 173 Cell merged value
-		this._writer.WriteBit(cell.MergedValue != 0);
+		this._writer.WriteBit(cell.MergedValue);
 
 		//B 174 Cell autofit flag
 		this._writer.WriteBit(cell.AutoFit);

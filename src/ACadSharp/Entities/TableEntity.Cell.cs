@@ -231,8 +231,7 @@ public partial class TableEntity
 		/// </summary>
 
 		[DxfCodeValue(173)]
-
-		public short MergedValue { get; set; }
+		public bool MergedValue { get; set; }
 
 
 
@@ -268,7 +267,7 @@ public partial class TableEntity
 
 		/// </remarks>
 
-		[DxfCodeValue(145)]
+		[DxfCodeValue(DxfReferenceType.IsAngle, 145)]
 
 		public double Rotation { get; set; }
 

@@ -918,8 +918,8 @@ namespace ACadSharp.IO.DWG
 				_header.XEdit = (flags & 0x400) == 0;
 				//EXTNAMES Flags & 0x0800
 				_header.ExtendedNames = (flags & 0x800) != 0;
-				//PSTYLEMODE Flags & 0x2000 (bool 0/1; the original stored the raw mask, inconsistent with the writer's ==1 check)
-				_header.PlotStyleMode = (short)((flags & 0x2000) != 0 ? 1 : 0);
+				//PSTYLEMODE Flags & 0x2000
+				_header.PlotStyleMode = (PlotStyleMode)(flags & 0x2000) != 0 ? PlotStyleMode.ColorDependent : PlotStyleMode.Named;
 				//OLESTARTUP Flags & 0x4000
 				_header.LoadOLEObject = (flags & 0x4000) != 0;
 

@@ -1,4 +1,4 @@
-﻿﻿using ACadSharp.Attributes;
+﻿using ACadSharp.Attributes;
 
 
 
@@ -299,6 +299,8 @@ public partial class TableStyle
 		/// </summary>
 
 		public CellContentLayoutFlags ContentLayoutFlags { get; set; }
+		public CellOverrideFlags OverrideFlags { get; set; }
+
 
 
 
@@ -528,9 +530,15 @@ public partial class TableStyle
 
 
 
-		/// <inheritdoc/>
+		/// <summary>
 
-		public CellStyle Clone()
+		/// Creates a copy of the current CellStyle instance with cloned border settings.
+
+		/// </summary>
+
+		/// <returns>A new CellStyle instance that copies the current values and contains independent border objects.</returns>
+
+		public new CellStyle Clone()
 
 		{
 
@@ -540,11 +548,7 @@ public partial class TableStyle
 
 			// reading or mutating the source's border state.
 
-			CellStyle clone = (CellStyle)this.MemberwiseClone();
-
-			clone.BottomBorder = this.BottomBorder.Clone();
-
-			clone.HorizontalInsideBorder = this.HorizontalInsideBorder.Clone();
+			CellStyle clone = this.MemberwiseClone() as CellStyle;
 
 			clone.LeftBorder = this.LeftBorder.Clone();
 
@@ -552,7 +556,13 @@ public partial class TableStyle
 
 			clone.TopBorder = this.TopBorder.Clone();
 
+			clone.BottomBorder = this.BottomBorder.Clone();
+
+			clone.HorizontalInsideBorder = this.HorizontalInsideBorder.Clone();
+
 			clone.VerticalInsideBorder = this.VerticalInsideBorder.Clone();
+
+			clone.Owner = null;
 
 			return clone;
 
@@ -570,6 +580,15 @@ public partial class TableStyle
 
 		}
 
+		public CellOverrideFlags GetOverrideFlags()
+
+		{
+
+			CellOverrideFlags flags = CellOverrideFlags.None;
+
+			return flags;
+
+		}
 	}
 
 }

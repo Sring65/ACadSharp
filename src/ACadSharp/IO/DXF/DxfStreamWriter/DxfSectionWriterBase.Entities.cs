@@ -1,4 +1,4 @@
-﻿﻿using ACadSharp.Entities;
+﻿using ACadSharp.Entities;
 
 using ACadSharp.Entities.AecEntities;
 
@@ -262,6 +262,42 @@ internal abstract partial class DxfSectionWriterBase
 
 				break;
 
+			case ExtrudedSurface extrudedSurface:
+
+				this.writeExtrudedSurface(extrudedSurface);
+
+				break;
+
+			case LoftedSurface loftedSurface:
+
+				this.writeLoftedSurface(loftedSurface);
+
+				break;
+
+			case PlaneSurface planeSurface:
+
+				this.writePlaneSurface(planeSurface);
+
+				break;
+
+			case RevolvedSurface revolvedSurface:
+
+				this.writeRevolvedSurface(revolvedSurface);
+
+				break;
+
+			case SweptSurface sweptSurface:
+
+				this.writeSweptSurface(sweptSurface);
+
+				break;
+
+			case Surface surface:
+
+				this.writeSurface(surface);
+
+				break;
+
 			case TextEntity text:
 
 				this.writeTextEntity(text);
@@ -340,6 +376,8 @@ internal abstract partial class DxfSectionWriterBase
 
 			case Wall:
 
+			case Surface when this.Version < ACadVersion.AC1021:
+
 			case Solid3D when this.Version < ACadVersion.AC1014:
 
 			case CadBody when this.Version < ACadVersion.AC1014:
@@ -350,11 +388,11 @@ internal abstract partial class DxfSectionWriterBase
 
 			case Shape:
 
+			case TableEntity when this.Version <= ACadVersion.AC1018:
+
 				return this.Configuration.WriteShapes;
 
-			case TableEntity:
-
-			case Surface:
+			case NurbSurface:
 
 				this.notify($"Entity type not implemented {entity.GetType().FullName}", NotificationType.NotImplemented);
 
@@ -441,6 +479,26 @@ internal abstract partial class DxfSectionWriterBase
 				this.writeMText(att.MText, false);
 
 			}
+
+		}
+
+	}
+
+
+
+	private void writeBinaryData(int sizeCode, byte[] data, DxfClassMap map = null)
+
+	{
+
+		int length = data?.Length ?? 0;
+
+		this._writer.Write(sizeCode, length, map);
+
+		if (length > 0)
+
+		{
+
+			this._writer.Write(310, data, map);
 
 		}
 
@@ -1062,77 +1120,57 @@ internal abstract partial class DxfSectionWriterBase
 
 
 
-	private void writeEncryptedSAT(ModelerGeometry geometry)
+	private void writeExtrudedSurface(ExtrudedSurface surface)
 
 	{
 
-		var acisText = geometry.GetAcisText();
+		DxfClassMap map = DxfClassMap.Create<ExtrudedSurface>();
 
-		if (string.IsNullOrEmpty(acisText))
+		this.writeSurface(surface);
 
-		{
+		this._writer.Write(DxfCode.Subclass, DxfSubclassMarker.ExtrudedSurface);
 
-			this.notify($"Encrypted SAT not found for {geometry.ObjectName}: {geometry.Handle}.", NotificationType.Warning);
+		this._writer.Write(90, surface.ClassId ?? 0, map);
 
-			return;
+		this.writeBinaryData(90, surface.BinaryData, map);
 
-		}
+		this._writer.Write(10, surface.Direction, map);
 
+		this.writeMatrix4(40, surface.ExtrusionTransform);
 
+		this._writer.Write(42, surface.DraftAngle, map);
 
-		int CHUNK = 255;
+		this._writer.Write(43, surface.DraftStartDistance, map);
 
-		foreach (string line in acisText.Split('\n'))
+		this._writer.Write(44, surface.DraftEndDistance, map);
 
-		{
+		this._writer.Write(45, surface.TwistAngle, map);
 
-			string trimmed = line.TrimEnd('\r');
+		this._writer.Write(48, surface.ScaleFactor, map);
 
-			if (trimmed.Length == 0)
+		this._writer.Write(49, surface.AlignAngle, map);
 
-			{
+		this.writeMatrix4(46, surface.SweepEntityTransform);
 
-				continue;
+		this.writeMatrix4(47, surface.PathEntityTransform);
 
-			}
+		this._writer.Write(290, surface.IsSolid, map);
 
+		this._writer.Write(70, (short)surface.SweepAlignment, map);
 
+		this._writer.Write(71, surface.Unknown71, map);
 
-			string encoded = AcisTextCodec.Decode(trimmed);
+		this._writer.Write(292, surface.AlignStart, map);
 
-			int offset = 0;
+		this._writer.Write(293, surface.Bank, map);
 
-			while (offset < encoded.Length)
+		this._writer.Write(294, surface.BasePointSet, map);
 
-			{
+		this._writer.Write(295, surface.SweepEntityTransformComputed, map);
 
-				int length = Math.Min(CHUNK, encoded.Length - offset);
+		this._writer.Write(296, surface.PathEntityTransformComputed, map);
 
-				if (offset + length < encoded.Length)
-
-				{
-
-					int space = encoded.LastIndexOf(' ', offset + length - 1, length);
-
-					if (space > offset)
-
-					{
-
-						length = space - offset + 1;
-
-					}
-
-				}
-
-
-
-				this._writer.Write(offset == 0 ? 1 : 3, encoded.Substring(offset, length));
-
-				offset += length;
-
-			}
-
-		}
+		this._writer.Write(11, surface.ReferenceVector, map);
 
 	}
 
@@ -1910,6 +1948,84 @@ internal abstract partial class DxfSectionWriterBase
 
 
 
+	private void writeLoftedSurface(LoftedSurface surface)
+
+	{
+
+		DxfClassMap map = DxfClassMap.Create<LoftedSurface>();
+
+		this.writeSurface(surface);
+
+		this._writer.Write(DxfCode.Subclass, DxfSubclassMarker.LoftedSurface);
+
+		this.writeMatrix4(40, surface.LoftTransform);
+
+		foreach (LoftedSurface.Profile cross in surface.CrossSections)
+
+		{
+
+			this.writeLoftProfile(90, cross);
+
+		}
+
+		foreach (LoftedSurface.Profile guide in surface.Guides)
+
+		{
+
+			this.writeLoftProfile(91, guide);
+
+		}
+
+		if (surface.Path != null)
+
+		{
+
+			this.writeLoftProfile(92, surface.Path);
+
+		}
+
+		this._writer.Write(70, (short)surface.PlaneNormalLofting, map);
+
+		this._writer.Write(41, surface.StartDraftAngle, map);
+
+		this._writer.Write(42, surface.EndDraftAngle, map);
+
+		this._writer.Write(43, surface.StartDraftMagnitude, map);
+
+		this._writer.Write(44, surface.EndDraftMagnitude, map);
+
+		this._writer.Write(290, surface.ArcLengthParameterization, map);
+
+		this._writer.Write(291, surface.NoTwist, map);
+
+		this._writer.Write(292, surface.AlignDirection, map);
+
+		this._writer.Write(293, surface.SimpleSurfaces, map);
+
+		this._writer.Write(294, surface.ClosedSurfaces, map);
+
+		this._writer.Write(295, surface.IsSolid, map);
+
+		this._writer.Write(296, surface.RuledSurface, map);
+
+		this._writer.Write(297, surface.VirtualGuide, map);
+
+	}
+
+
+
+	private void writeLoftProfile(int classIdCode, LoftedSurface.Profile profile)
+
+	{
+
+		this._writer.Write(classIdCode, profile.ClassId);
+
+		this.writeBinaryData(90, profile.BinaryData);
+
+	}
+
+
+
 	private void writeLwPolyline(LwPolyline polyline)
 
 	{
@@ -2017,6 +2133,28 @@ internal abstract partial class DxfSectionWriterBase
 		{
 
 			this._writer.Write(210, polyline.Normal, map);
+
+		}
+
+	}
+
+
+
+	private void writeMatrix4(int code, Matrix4 matrix)
+
+	{
+
+		for (int row = 0; row < 4; row++)
+
+		{
+
+			for (int col = 0; col < 4; col++)
+
+			{
+
+				this._writer.Write(code, matrix[col, row]);
+
+			}
 
 		}
 
@@ -2256,7 +2394,32 @@ internal abstract partial class DxfSectionWriterBase
 
 			//Encrypted sat
 
-			this.writeEncryptedSAT(geometry);
+			var sat = AcisEncryption.Encode(geometry.GetAcisText());
+
+			if (string.IsNullOrEmpty(sat))
+			{
+				this.notify($"Failed to encode SAT data for ModelerGeometry {geometry.Handle}.", NotificationType.Warning);
+				return;
+			}
+
+			int start = 0;
+			System.Collections.Generic.List<string> lines = new();
+			int end;
+			while ((end = sat.IndexOf("\n", start)) >= 0)
+			{
+				lines.Add(sat.Substring(start, end - start));
+				start = end + "\n".Length;
+			}
+
+			if (start < sat.Length)
+			{
+				lines.Add(sat.Substring(start));
+			}
+
+			foreach (var item in lines)
+			{
+				this.writeLongTextValue(1, 3, item);
+			}
 
 		}
 
@@ -2740,31 +2903,15 @@ internal abstract partial class DxfSectionWriterBase
 
 
 
-		// [PATCH] Write the scale factors (41/42/43) and rotation (50): upstream
+		this._writer.WriteIfNotDefault(41, underlay.XScale, 1.0, map);
 
-		// dropped them, so the underlay's 6.8408... scales and the transformed rotation
+		this._writer.WriteIfNotDefault(42, underlay.YScale, 1.0, map);
 
-		// (307.2878...°) were lost on DXF save.
+		this._writer.WriteIfNotDefault(43, underlay.ZScale, 1.0, map);
 
-		this._writer.Write(41, underlay.XScale, map);
+		this._writer.WriteIfNotDefault(50, underlay.Rotation, 0.0, map);
 
-		this._writer.Write(42, underlay.YScale, map);
-
-		this._writer.Write(43, underlay.ZScale, map);
-
-		if (!underlay.Rotation.IsZero())
-
-		{
-
-			// The map marks 50 as IsAngle, so Write() converts radians -> degrees itself.
-
-			this._writer.Write(50, underlay.Rotation, map);
-
-		}
-
-
-
-		this._writer.Write(280, underlay.Flags, map);
+		this._writer.WriteIfNotDefault(280, underlay.Flags, UnderlayDisplayFlags.Default, map);
 
 		this._writer.Write(281, underlay.Contrast, map);
 
@@ -2779,6 +2926,18 @@ internal abstract partial class DxfSectionWriterBase
 			this._writer.Write(11, bv, map);
 
 		}
+
+	}
+
+
+
+	private void writePlaneSurface(PlaneSurface surface)
+
+	{
+
+		DxfClassMap map = DxfClassMap.Create<PlaneSurface>();
+
+		this.writeSurface(surface);
 
 	}
 
@@ -3360,6 +3519,46 @@ internal abstract partial class DxfSectionWriterBase
 
 
 
+	private void writeRevolvedSurface(RevolvedSurface surface)
+
+	{
+
+		DxfClassMap map = DxfClassMap.Create<RevolvedSurface>();
+
+		this.writeSurface(surface);
+
+		this._writer.Write(DxfCode.Subclass, DxfSubclassMarker.RevolvedSurface);
+
+		this._writer.Write(90, surface.ClassId ?? 0, map);
+
+		this.writeBinaryData(90, surface.BinaryData, map);
+
+		this._writer.Write(10, surface.AxisPoint, map);
+
+		this._writer.Write(11, surface.AxisVector, map);
+
+		this._writer.Write(40, surface.RevolveAngle, map);
+
+		this._writer.Write(41, surface.StartAngle, map);
+
+		this.writeMatrix4(42, surface.RevolveTransform);
+
+		this._writer.Write(43, surface.DraftAngle, map);
+
+		this._writer.Write(44, surface.DraftStartDistance, map);
+
+		this._writer.Write(45, surface.DraftEndDistance, map);
+
+		this._writer.Write(46, surface.TwistAngle, map);
+
+		this._writer.Write(290, surface.IsSolid, map);
+
+		this._writer.Write(291, surface.IsCloseToAxis, map);
+
+	}
+
+
+
 	private void writeSeqend(Seqend seqend)
 
 	{
@@ -3623,6 +3822,84 @@ internal abstract partial class DxfSectionWriterBase
 			this._writer.Write(11, fp, map);
 
 		}
+
+	}
+
+
+
+	private void writeSurface(Surface surface)
+
+	{
+
+		DxfClassMap map = DxfClassMap.Create<Surface>();
+
+		this.writeModelerGeometry(surface);
+
+		this._writer.Write(DxfCode.Subclass, DxfSubclassMarker.Surface);
+
+		this._writer.Write(71, (short)surface.UIsolines, map);
+
+		this._writer.Write(72, (short)surface.VIsolines, map);
+
+	}
+
+
+
+	private void writeSweptSurface(SweptSurface surface)
+
+	{
+
+		DxfClassMap map = DxfClassMap.Create<SweptSurface>();
+
+		this.writeSurface(surface);
+
+		this._writer.Write(DxfCode.Subclass, DxfSubclassMarker.SweptSurface);
+
+		this._writer.Write(90, surface.ClassId ?? 0, map);
+
+		this.writeBinaryData(90, surface.BinaryData, map);
+
+		this._writer.Write(91, surface.PathClassId ?? 0, map);
+
+		this.writeBinaryData(90, surface.PathBinaryData, map);
+
+		this.writeMatrix4(40, surface.SweepTransform);
+
+		this.writeMatrix4(41, surface.PathTransform);
+
+		this._writer.Write(42, surface.DraftAngle, map);
+
+		this._writer.Write(43, surface.DraftStartDistance, map);
+
+		this._writer.Write(44, surface.DraftEndDistance, map);
+
+		this._writer.Write(45, surface.TwistAngle, map);
+
+		this._writer.Write(48, surface.ScaleFactor, map);
+
+		this._writer.Write(49, surface.AlignAngle, map);
+
+		this.writeMatrix4(46, surface.SweepEntityTransform);
+
+		this.writeMatrix4(47, surface.PathEntityTransform);
+
+		this._writer.Write(290, surface.IsSolid, map);
+
+		this._writer.Write(70, (short)surface.SweepAlignment, map);
+
+		this._writer.Write(71, surface.Unknown71, map);
+
+		this._writer.Write(292, surface.AlignStart, map);
+
+		this._writer.Write(293, surface.Bank, map);
+
+		this._writer.Write(294, surface.BasePointSet, map);
+
+		this._writer.Write(295, surface.SweepEntityTransformComputed, map);
+
+		this._writer.Write(296, surface.PathEntityTransformComputed, map);
+
+		this._writer.Write(11, surface.ReferenceVector, map);
 
 	}
 

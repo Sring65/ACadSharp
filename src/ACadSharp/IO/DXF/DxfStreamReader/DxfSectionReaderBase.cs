@@ -1,4 +1,4 @@
-﻿﻿using ACadSharp.Entities;
+﻿using ACadSharp.Entities;
 
 using ACadSharp.IO.Templates;
 
@@ -498,11 +498,11 @@ internal abstract class DxfSectionReaderBase
 
 			case DxfFileToken.EntityExtrudedSurface:
 
-				return this.readEntityCodes<ExtrudedSurface>(new CadModelerGeometryTemplate<ExtrudedSurface>(), this.readSurfaceEntity<ExtrudedSurface>);
+				return this.readEntityCodes<ExtrudedSurface>(new CadModelerGeometryTemplate<ExtrudedSurface>(), this.readExtrudedSurface);
 
 			case DxfFileToken.EntityLoftedSurface:
 
-				return this.readEntityCodes<LoftedSurface>(new CadModelerGeometryTemplate<LoftedSurface>(), this.readSurfaceEntity<LoftedSurface>);
+				return this.readEntityCodes<LoftedSurface>(new CadModelerGeometryTemplate<LoftedSurface>(), this.readLoftedSurface);
 
 			case DxfFileToken.EntityNurbSurface:
 
@@ -514,11 +514,11 @@ internal abstract class DxfSectionReaderBase
 
 			case DxfFileToken.EntityRevolvedSurface:
 
-				return this.readEntityCodes<RevolvedSurface>(new CadModelerGeometryTemplate<RevolvedSurface>(), this.readSurfaceEntity<RevolvedSurface>);
+				return this.readEntityCodes<RevolvedSurface>(new CadModelerGeometryTemplate<RevolvedSurface>(), this.readRevolvedSurface);
 
 			case DxfFileToken.EntitySweptSurface:
 
-				return this.readEntityCodes<SweptSurface>(new CadModelerGeometryTemplate<SweptSurface>(), this.readSurfaceEntity<SweptSurface>);
+				return this.readEntityCodes<SweptSurface>(new CadModelerGeometryTemplate<SweptSurface>(), this.readSweptSurface);
 
 			case DxfFileToken.EntityImage:
 
@@ -928,6 +928,70 @@ internal abstract class DxfSectionReaderBase
 
 
 
+	private bool readSweptSurface(CadEntityTemplate template, DxfMap map, string subclass = null)
+
+	{
+
+		var tmp = template as CadModelerGeometryTemplate<SweptSurface>;
+
+		switch (this._reader.Code)
+
+		{
+
+			case 90:
+
+				tmp.CadObject.ClassId = this._reader.ValueAsInt;
+
+				this._reader.ExpectedCode(90);
+
+				tmp.CadObject.BinaryData = this.readByteEntries(310)?.ToArray();
+
+				return true;
+
+			case 91:
+
+				tmp.CadObject.PathClassId = this._reader.ValueAsInt;
+
+				this._reader.ExpectedCode(90);
+
+				tmp.CadObject.PathBinaryData = this.readByteEntries(310)?.ToArray();
+
+				return true;
+
+			case 40:
+
+				tmp.CadObject.SweepTransform = this.readMatrix4(40);
+
+				return true;
+
+			case 41:
+
+				tmp.CadObject.PathTransform = this.readMatrix4(41);
+
+				return true;
+
+			case 46:
+
+				tmp.CadObject.SweepEntityTransform = this.readMatrix4(46);
+
+				return true;
+
+			case 47:
+
+				tmp.CadObject.PathEntityTransform = this.readMatrix4(47);
+
+				return true;
+
+			default:
+
+				return this.readSurfaceEntity<SweptSurface>(template, map, subclass);
+
+		}
+
+	}
+
+
+
 	private bool readTableEntity(CadEntityTemplate template, DxfMap map, string subclass = null)
 
 	{
@@ -1051,6 +1115,8 @@ internal abstract class DxfSectionReaderBase
 				{
 
 					tmp.CurrentCell.OverrideFlag = this._reader.ValueAsInt;
+
+					tmp.CurrentCell.StyleOverride.OverrideFlags = (TableStyle.CellOverrideFlags)this._reader.ValueAsShort;
 
 				}
 
@@ -1206,7 +1272,7 @@ internal abstract class DxfSectionReaderBase
 
 			case 145:
 
-				tmp.CurrentCell.Rotation = this._reader.ValueAsDouble;
+				tmp.CurrentCell.Rotation = MathHelper.DegToRad(this._reader.ValueAsDouble);
 
 				return true;
 
@@ -1240,7 +1306,7 @@ internal abstract class DxfSectionReaderBase
 
 			case 173:
 
-				tmp.CurrentCell.MergedValue = this._reader.ValueAsShort;
+				tmp.CurrentCell.MergedValue = this._reader.ValueAsBool;
 
 				return true;
 
@@ -1294,7 +1360,7 @@ internal abstract class DxfSectionReaderBase
 
 			case 340:
 
-				tmp.CurrentCellTemplate.ValueHandle = this._reader.ValueAsHandle;
+				tmp.CurrentCellTemplate.BlockRecordHandle = this._reader.ValueAsHandle;
 
 				return true;
 
@@ -1527,8 +1593,6 @@ internal abstract class DxfSectionReaderBase
 					break;
 
 				case 72:
-
-					mtext.ColumnData.ColumnCount = this._reader.ValueAsInt;
 
 					break;
 
@@ -2182,6 +2246,64 @@ internal abstract class DxfSectionReaderBase
 
 
 
+	private bool readExtrudedSurface(CadEntityTemplate template, DxfMap map, string subclass = null)
+
+	{
+
+		var tmp = template as CadModelerGeometryTemplate<ExtrudedSurface>;
+
+		switch (this._reader.Code)
+
+		{
+
+			case 90:
+
+				if (!tmp.CadObject.ClassId.HasValue)
+
+				{
+
+					tmp.CadObject.ClassId = this._reader.ValueAsInt;
+
+				}
+
+				else
+
+				{
+
+					tmp.CadObject.BinaryData = this.readByteEntries(310)?.ToArray();
+
+				}
+
+				return true;
+
+			case 40:
+
+				tmp.CadObject.ExtrusionTransform = this.readMatrix4(40);
+
+				return true;
+
+			case 46:
+
+				tmp.CadObject.SweepEntityTransform = this.readMatrix4(46);
+
+				return true;
+
+			case 47:
+
+				tmp.CadObject.PathEntityTransform = this.readMatrix4(47);
+
+				return true;
+
+			default:
+
+				return this.readSurfaceEntity<ExtrudedSurface>(template, map, subclass);
+
+		}
+
+	}
+
+
+
 	private bool readInsert(CadEntityTemplate template, DxfMap map, string subclass = null)
 
 	{
@@ -2665,6 +2787,30 @@ internal abstract class DxfSectionReaderBase
 				return this.tryAssignCurrentValue(template.CadObject, map.SubClasses[tmp.CadObject.SubclassMarker]);
 
 		}
+
+	}
+
+
+
+	private Matrix4 readMatrix4(int expectedCode)
+
+	{
+
+		List<double> arr = new();
+
+		arr.Add(this._reader.ValueAsDouble);
+
+		for (int i = 1; i < 16; i++)
+
+		{
+
+			this._reader.ExpectedCode(expectedCode);
+
+			arr.Add(this._reader.ValueAsDouble);
+
+		}
+
+		return new Matrix4(arr.ToArray());
 
 	}
 
@@ -3230,6 +3376,52 @@ internal abstract class DxfSectionReaderBase
 
 
 
+	private bool readRevolvedSurface(CadEntityTemplate template, DxfMap map, string subclass = null)
+
+	{
+
+		var tmp = template as CadModelerGeometryTemplate<RevolvedSurface>;
+
+		switch (this._reader.Code)
+
+		{
+
+			case 90:
+
+				if (!tmp.CadObject.ClassId.HasValue)
+
+				{
+
+					tmp.CadObject.ClassId = this._reader.ValueAsInt;
+
+				}
+
+				else
+
+				{
+
+					tmp.CadObject.BinaryData = this.readByteEntries(310)?.ToArray();
+
+				}
+
+				return true;
+
+			case 42:
+
+				tmp.CadObject.RevolveTransform = this.readMatrix4(42);
+
+				return true;
+
+			default:
+
+				return this.readSurfaceEntity<RevolvedSurface>(template, map, subclass);
+
+		}
+
+	}
+
+
+
 	private bool readShape(CadEntityTemplate template, DxfMap map, string subclass = null)
 
 	{
@@ -3540,23 +3732,13 @@ internal abstract class DxfSectionReaderBase
 
 			case 1:
 
-				//New SAT line: decoded into the template accumulator, raw into
-
-				//ProprietaryData to preserve the previous behavior.
-
-				tmp.AppendAcisLine(this._reader.ValueAsString);
-
-				geometry.ProprietaryData.AppendLine(this._reader.ValueAsString);
+				tmp.AcisText.Append(this._reader.ValueAsString).Append('\n');
 
 				return true;
 
 			case 3:
 
-				//Continuation of the previous SAT line.
-
-				tmp.AppendAcisContinuation(this._reader.ValueAsString);
-
-				geometry.ProprietaryData.AppendLine(this._reader.ValueAsString);
+				tmp.AcisText.Append(this._reader.ValueAsString);
 
 				return true;
 
@@ -4461,6 +4643,66 @@ internal abstract class DxfSectionReaderBase
 			if (path != null)
 
 				template.PathTemplates.Add(path);
+
+		}
+
+	}
+
+
+
+	private bool readLoftedSurface(CadEntityTemplate template, DxfMap map, string subclass = null)
+
+	{
+
+		var tmp = template as CadModelerGeometryTemplate<LoftedSurface>;
+
+		switch (this._reader.Code)
+
+		{
+
+			case 40:
+
+				tmp.CadObject.LoftTransform = this.readMatrix4(40);
+
+				return true;
+
+			case 90:
+
+				var cross = new LoftedSurface.Profile { ClassId = this._reader.ValueAsInt };
+
+				tmp.CadObject.CrossSections.Add(cross);
+
+				this._reader.ExpectedCode(90);
+
+				cross.BinaryData = this.readByteEntries(310)?.ToArray();
+
+				return true;
+
+			case 91:
+
+				var guide = new LoftedSurface.Profile { ClassId = this._reader.ValueAsInt };
+
+				tmp.CadObject.Guides.Add(guide);
+
+				this._reader.ExpectedCode(90);
+
+				guide.BinaryData = this.readByteEntries(310)?.ToArray();
+
+				return true;
+
+			case 92:
+
+				tmp.CadObject.Path = new LoftedSurface.Profile { ClassId = this._reader.ValueAsInt };
+
+				this._reader.ExpectedCode(90);
+
+				tmp.CadObject.Path.BinaryData = this.readByteEntries(310)?.ToArray();
+
+				return true;
+
+			default:
+
+				return this.readSurfaceEntity<LoftedSurface>(template, map, subclass);
 
 		}
 
