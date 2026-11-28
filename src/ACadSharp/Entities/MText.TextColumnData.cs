@@ -1,4 +1,4 @@
-﻿using ACadSharp.Attributes;
+using ACadSharp.Attributes;
 using System.Collections.Generic;
 
 namespace ACadSharp.Entities;
@@ -17,10 +17,10 @@ public partial class MText
 		public bool AutoHeight { get; set; }
 
 		/// <summary>
-		/// Gets the number of columns.
+		/// Gets or sets the number of columns.
 		/// </summary>
 		[DxfCodeValue(72)]
-		public int ColumnCount { get { return this.Heights.Count; } }
+		public int ColumnCount { get; set; }
 
 		/// <summary>
 		/// Text column type

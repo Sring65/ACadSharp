@@ -1,4 +1,4 @@
-﻿﻿using ACadSharp.Attributes;
+using ACadSharp.Attributes;
 
 using ACadSharp.Classes;
 
@@ -62,7 +62,7 @@ public partial class TableEntity : Insert, IDxfClassDefined
 
 	[DxfCodeValue(DxfReferenceType.Count, 92)]
 
-	public List<Column> Columns { get { return this.Content.Columns; } }
+	public IList<Column> Columns { get { return this.Content.Columns; } }
 
 
 
@@ -156,7 +156,7 @@ public partial class TableEntity : Insert, IDxfClassDefined
 
 	[DxfCodeValue(DxfReferenceType.Count, 91)]
 
-	public List<Row> Rows { get { return this.Content.Rows; } }
+	public IList<Row> Rows { get { return this.Content.Rows; } }
 
 
 

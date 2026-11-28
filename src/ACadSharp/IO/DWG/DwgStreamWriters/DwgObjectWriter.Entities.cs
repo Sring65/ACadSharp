@@ -1,4 +1,4 @@
-﻿using ACadSharp.Entities;
+using ACadSharp.Entities;
 using ACadSharp.Objects;
 using ACadSharp.Types;
 using ACadSharp.XData;
@@ -3241,108 +3241,108 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		//   then per set flag: CellAlignment (BS 170), BackgroundFillNone (B 283),
 		//   BackgroundColor (CMC 63), ContentColor (CMC 64), TextStyle (H 7), TextHeight (BD 140)
 		//   and the four border triples (color/weight/visibility, top/right/bottom/left).
-		TableEntity.Cell.OverrideFlags ovr = TableEntity.Cell.OverrideFlags.None;
+		TableStyle.CellOverrideFlags ovr = TableStyle.CellOverrideFlags.None;
 		var so = cell.StyleOverride;
 		if (so != null)
 		{
 			if (so.TextHeight > 0)
 			{
-				ovr |= TableEntity.Cell.OverrideFlags.TextHeight;
+				ovr |= TableStyle.CellOverrideFlags.TextHeight;
 			}
 			if (so.CellAlignment != TableStyle.CellAlignmentType.None)
 			{
-				ovr |= TableEntity.Cell.OverrideFlags.CellAlignment;
+				ovr |= TableStyle.CellOverrideFlags.CellAlignment;
 			}
 			if (!so.ContentColor.IsByBlock && !so.ContentColor.IsByLayer)
 			{
-				ovr |= TableEntity.Cell.OverrideFlags.ContentColor;
+				ovr |= TableStyle.CellOverrideFlags.ContentColor;
 			}
 			if (!so.BackgroundColor.IsByBlock && !so.BackgroundColor.IsByLayer)
 			{
-				ovr |= TableEntity.Cell.OverrideFlags.BackgroundColor;
+				ovr |= TableStyle.CellOverrideFlags.BackgroundColor;
 			}
 		}
 
-		this._writer.WriteBit(ovr != TableEntity.Cell.OverrideFlags.None);
-		if (ovr != TableEntity.Cell.OverrideFlags.None)
+		this._writer.WriteBit(ovr != TableStyle.CellOverrideFlags.None);
+		if (ovr != TableStyle.CellOverrideFlags.None)
 		{
 			//BL 177 Cell flag override
 			this._writer.WriteBitLong((int)ovr);
 			//RC 178 Virtual edge flag
 			this._writer.WriteByte((byte)cell.VirtualEdgeFlag);
 
-			if (ovr.HasFlag(TableEntity.Cell.OverrideFlags.CellAlignment))
+			if (ovr.HasFlag(TableStyle.CellOverrideFlags.CellAlignment))
 			{
 				//BS 170 Cell alignment
 				this._writer.WriteBitShort((short)so.CellAlignment);
 			}
-			if (ovr.HasFlag(TableEntity.Cell.OverrideFlags.BackgroundFillNone))
+			if (ovr.HasFlag(TableStyle.CellOverrideFlags.BackgroundFillNone))
 			{
 				//B 283 Background fill none
 				this._writer.WriteBit(so.IsFillColorOn);
 			}
-			if (ovr.HasFlag(TableEntity.Cell.OverrideFlags.BackgroundColor))
+			if (ovr.HasFlag(TableStyle.CellOverrideFlags.BackgroundColor))
 			{
 				//CMC 63 Background color
 				this._writer.WriteCmColorR2004(so.BackgroundColor);
 			}
-			if (ovr.HasFlag(TableEntity.Cell.OverrideFlags.ContentColor))
+			if (ovr.HasFlag(TableStyle.CellOverrideFlags.ContentColor))
 			{
 				//CMC 64 Content color
 				this._writer.WriteCmColorR2004(so.ContentColor);
 			}
-			if (ovr.HasFlag(TableEntity.Cell.OverrideFlags.TextHeight))
+			if (ovr.HasFlag(TableStyle.CellOverrideFlags.TextHeight))
 			{
 				//BD 140 Text height
 				this._writer.WriteBitDouble(so.TextHeight);
 			}
 
 			//Border override triples (top/right/bottom/left), same order as the reader.
-			if (ovr.HasFlag(TableEntity.Cell.OverrideFlags.TopGridColor))
+			if (ovr.HasFlag(TableStyle.CellOverrideFlags.TopGridColor))
 			{
 				this._writer.WriteCmColorR2004(so.TopBorder.Color);
 			}
-			if (ovr.HasFlag(TableEntity.Cell.OverrideFlags.TopGridLineWeight))
+			if (ovr.HasFlag(TableStyle.CellOverrideFlags.TopGridLineWeight))
 			{
 				this._writer.WriteBitShort((short)so.TopBorder.LineWeight);
 			}
-			if (ovr.HasFlag(TableEntity.Cell.OverrideFlags.TopVisibility))
+			if (ovr.HasFlag(TableStyle.CellOverrideFlags.TopVisibility))
 			{
 				this._writer.WriteBitShort((short)(so.TopBorder.IsInvisible ? 0 : 1));
 			}
-			if (ovr.HasFlag(TableEntity.Cell.OverrideFlags.RightGridColor))
+			if (ovr.HasFlag(TableStyle.CellOverrideFlags.RightGridColor))
 			{
 				this._writer.WriteCmColorR2004(so.RightBorder.Color);
 			}
-			if (ovr.HasFlag(TableEntity.Cell.OverrideFlags.RightGridLineWeight))
+			if (ovr.HasFlag(TableStyle.CellOverrideFlags.RightGridLineWeight))
 			{
 				this._writer.WriteBitShort((short)so.RightBorder.LineWeight);
 			}
-			if (ovr.HasFlag(TableEntity.Cell.OverrideFlags.RightVisibility))
+			if (ovr.HasFlag(TableStyle.CellOverrideFlags.RightVisibility))
 			{
 				this._writer.WriteBitShort((short)(so.RightBorder.IsInvisible ? 0 : 1));
 			}
-			if (ovr.HasFlag(TableEntity.Cell.OverrideFlags.BottomGridColor))
+			if (ovr.HasFlag(TableStyle.CellOverrideFlags.BottomGridColor))
 			{
 				this._writer.WriteCmColorR2004(so.BottomBorder.Color);
 			}
-			if (ovr.HasFlag(TableEntity.Cell.OverrideFlags.BottomGridLineWeight))
+			if (ovr.HasFlag(TableStyle.CellOverrideFlags.BottomGridLineWeight))
 			{
 				this._writer.WriteBitShort((short)so.BottomBorder.LineWeight);
 			}
-			if (ovr.HasFlag(TableEntity.Cell.OverrideFlags.BottomVisibility))
+			if (ovr.HasFlag(TableStyle.CellOverrideFlags.BottomVisibility))
 			{
 				this._writer.WriteBitShort((short)(so.BottomBorder.IsInvisible ? 0 : 1));
 			}
-			if (ovr.HasFlag(TableEntity.Cell.OverrideFlags.LeftGridColor))
+			if (ovr.HasFlag(TableStyle.CellOverrideFlags.LeftGridColor))
 			{
 				this._writer.WriteCmColorR2004(so.LeftBorder.Color);
 			}
-			if (ovr.HasFlag(TableEntity.Cell.OverrideFlags.LeftGridLineWeight))
+			if (ovr.HasFlag(TableStyle.CellOverrideFlags.LeftGridLineWeight))
 			{
 				this._writer.WriteBitShort((short)so.LeftBorder.LineWeight);
 			}
-			if (ovr.HasFlag(TableEntity.Cell.OverrideFlags.LeftVisibility))
+			if (ovr.HasFlag(TableStyle.CellOverrideFlags.LeftVisibility))
 			{
 				this._writer.WriteBitShort((short)(so.LeftBorder.IsInvisible ? 0 : 1));
 			}

@@ -1,4 +1,4 @@
-﻿using ACadSharp.Attributes;
+using ACadSharp.Attributes;
 using ACadSharp.Entities;
 using System.Collections.Generic;
 using static ACadSharp.Objects.TableStyle;
@@ -19,7 +19,7 @@ public abstract class FormattedTableData : LinkedTableData
 	/// </summary>
 	/// <remarks>Initialized with <c>HasData</c> set to <see langword="false"/>, indicating no override is applied
 	/// by default.</remarks>
-	public CellStyle CellStyleOverride { get; private set; } = new() { HasData = false };
+	public CellStyle CellStyleOverride { get; internal set; } = new() { HasData = false };
 
 	/// <summary>
 	/// Gets or sets the collection of merged cell ranges.

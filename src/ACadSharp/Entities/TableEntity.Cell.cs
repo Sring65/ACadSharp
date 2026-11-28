@@ -1,4 +1,6 @@
-﻿﻿using ACadSharp.Attributes;
+using ACadSharp.Attributes;
+
+using ACadSharp.Objects;
 
 using System.Collections.Generic;
 
@@ -132,7 +134,7 @@ public partial class TableEntity
 
 		/// </summary>
 
-		public List<CellContent> Contents { get; } = new();
+		public List<CellContent> Contents { get; private set; } = new();
 
 
 
@@ -297,6 +299,49 @@ public partial class TableEntity
 
 		/// <summary>
 
+		/// Gets or sets the linked table data that owns this cell.
+
+		/// </summary>
+
+		/// <remarks>When set internally, updates the owner reference for the style, style override, and all content
+		/// items.</remarks>
+
+		public LinkedTableData Owner
+
+		{
+
+			get { return this._owner; }
+
+			internal set
+
+			{
+
+				this._owner = value;
+
+				this.Style?.Owner = this._owner;
+
+				this.StyleOverride?.Owner = this._owner;
+
+				foreach (var content in this.Contents)
+
+				{
+
+					content.Owner = this._owner;
+
+				}
+
+			}
+
+		}
+
+
+
+		private LinkedTableData _owner;
+
+
+
+		/// <summary>
+
 		/// Gets or sets the style that overrides the default cell appearance.
 
 		/// </summary>
@@ -346,6 +391,43 @@ public partial class TableEntity
 		[DxfCodeValue(178)]
 
 		public short VirtualEdgeFlag { get; set; }
+
+
+
+		/// <summary>
+
+		/// Creates a copy of the current <see cref="Cell"/> instance.
+
+		/// </summary>
+
+		/// <returns>A new <see cref="Cell"/> with cloned contents and styles, with <see cref="Owner"/> set to
+		/// <see langword="null"/>.</returns>
+
+		public Cell Clone()
+
+		{
+
+			Cell clone = (Cell)this.MemberwiseClone();
+
+			clone.Contents = new List<CellContent>();
+
+			foreach (var item in this.Contents)
+
+			{
+
+				clone.Contents.Add(item.Clone());
+
+			}
+
+			clone.Style = this.Style?.Clone();
+
+			clone.StyleOverride = this.StyleOverride?.Clone();
+
+			clone.Owner = null;
+
+			return clone;
+
+		}
 
 	}
 
