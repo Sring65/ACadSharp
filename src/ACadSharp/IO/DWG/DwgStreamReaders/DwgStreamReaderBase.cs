@@ -920,39 +920,41 @@ namespace ACadSharp.IO.DWG
 
 		private ulong readHandle(int length)
 		{
+			// [MERGE] upstream v3.8.68 optimization (commit a512ca06): incremental handle assembly without
+			// the 8-byte array + LittleEndianConverter round-trip, plus an invalid-length guard. Adapted to
+			// the fork's buffered reader: bytes must come from FillBuffered because a direct Stream read
+			// would bypass the unconsumed bytes in the internal buffer.
+			if (length > 8)
+				throw new DwgException($"[HandleReference] invalid handle length: {length}");
+
 			byte[] raw = new byte[length];
-			byte[] arr = new byte[8];
 
 			// [PATCH] Fill via the byte buffer (a direct Stream.Read would bypass the unconsumed bytes in the buffer)
 			FillBuffered(raw, 0, length);
 
+			//The first byte read is the most significant one
+			ulong result = 0;
+
 			if (this.BitShift == 0)
 			{
-				//Set the array backwards
 				for (int i = 0; i < length; ++i)
-					arr[length - 1 - i] = raw[i];
+					result = (result << 8) | raw[i];
 			}
 			else
 			{
 				int shift = 8 - this.BitShift;
+				byte last = this._lastByte;
+
 				for (int i = 0; i < length; ++i)
 				{
-					//Get the last byte value
-					byte lastByteValue = (byte)((uint)this._lastByte << this.BitShift);
-					//Save the last byte
-					this._lastByte = raw[i];
-					//Add the value of the next byte to the current
-					byte value = (byte)(lastByteValue | (uint)(byte)((uint)this._lastByte >> shift));
-					//Save the value into the array
-					arr[length - 1 - i] = value;
+					result = (result << 8) | (byte)((last << this.BitShift) | (raw[i] >> shift));
+					last = raw[i];
 				}
+
+				this._lastByte = last;
 			}
 
-			//Set the left bytes to 0
-			for (int index = length; index < 8; ++index)
-				arr[index] = 0;
-
-			return LittleEndianConverter.Instance.ToUInt64(arr);
+			return result;
 		}
 
 		#endregion Handle reference

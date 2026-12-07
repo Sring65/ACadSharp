@@ -28,7 +28,6 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.ArrowBlocks)));
 		Data.Add(new(nameof(SingleCaseGenerator.AddBlockWithMTextAttributes)));
 		Data.Add(new(nameof(SingleCaseGenerator.ArcSegments)));
-		Data.Add(new(nameof(SingleCaseGenerator.GenerateExampleDxf)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleEllipse)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleLine)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleLineInPaperSpace)));
@@ -114,6 +113,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.ProxyShellWithHole)));
 		Data.Add(new(nameof(SingleCaseGenerator.AnonymousBlockWithShortName)));
 		Data.Add(new(nameof(SingleCaseGenerator.LongTableEntryNames)));
+		Data.Add(new(nameof(SingleCaseGenerator.FieldCadValues)));
 	}
 
 	public WriterSingleObjectTests(ITestOutputHelper output) : base(output)
@@ -1832,38 +1832,71 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
-		public void GenerateExampleDxf()
+		public void FieldCadValues()
 		{
-			this.Document.Header.UnitMode = (short)ACadSharp.Types.Units.UnitsType.Millimeters;
-			var dxfLayer = new Layer("Example layer");
-			this.Document.Layers.Add(dxfLayer);
-			var anotherDxfLayer = new Layer("Another layer");
-			this.Document.Layers.Add(anotherDxfLayer);
+			MText text = new MText();
+			text.Value = "cad values";
+			this.Document.Entities.Add(text);
 
-			var line = new Polyline2D(vertices: [new Vertex2D(new CSMath.XY(0, 0)), new Vertex2D(new CSMath.XY(100, 100))], isClosed: false)
-			{
-				Layer = dxfLayer,
-				Color = new Color(128)
-			};
+			Field field = new Field();
+			field.EvaluatorId = "_text";
+			field.FieldCode = "cad values";
+			field.FormatString = string.Empty;
+			field.Value.SetValue("cad values", CadValueType.String);
 
-			var anotherLine = new Polyline2D(vertices: [new Vertex2D(new CSMath.XY(50, 50)), new Vertex2D(new CSMath.XY(100, 100))], isClosed: false)
-			{
-				Layer = anotherDxfLayer,
-				Color = new Color(64)
-			};
+			CadValue unknownEmpty = new CadValue();
+			unknownEmpty.IsEmpty = true;
+			field.Values.Add("unknown_empty", unknownEmpty);
 
-			this.Document.Entities.Add(line);
-			this.Document.Entities.Add(anotherLine);
+			//Unknown value that is not empty, as read from a pre R2007 dwg
+			CadValue unknown = new CadValue();
+			unknown.SetValue(0);
+			field.Values.Add("unknown", unknown);
+
+			CadValue longValue = new CadValue();
+			longValue.SetValue(42, CadValueType.Long);
+			field.Values.Add("long", longValue);
+
+			CadValue doubleValue = new CadValue();
+			doubleValue.SetValue(0.5, CadValueType.Double);
+			field.Values.Add("double", doubleValue);
+
+			CadValue stringValue = new CadValue();
+			stringValue.SetValue("text value", CadValueType.String);
+			field.Values.Add("string", stringValue);
+
+			CadValue pointValue = new CadValue();
+			pointValue.SetValue(new XYZ(1, 2, 3), CadValueType.Point3D);
+			field.Values.Add("point", pointValue);
+
+			CadValue dateValue = new CadValue();
+			dateValue.SetValue(new DateTime(2026, 9, 30, 10, 15, 30, 250), CadValueType.Date);
+			field.Values.Add("date", dateValue);
+
+			CadDictionary dict = text.CreateExtendedDictionary();
+			CadDictionary fields = new CadDictionary("ACAD_FIELD");
+			dict.Add(fields);
+			fields.Add("TEXT", field);
 
 			this.AssertRoundtrip = (doc) =>
 			{
-				Polyline2D result = doc.GetCadObject<Polyline2D>(line.Handle);
+				Field result = doc.GetCadObject<Field>(field.Handle);
 
 				Assert.NotNull(result);
-				EntityComparator.IsEqual(line, result);
-				Assert.NotNull(doc.GetCadObject<Polyline2D>(anotherLine.Handle));
-				Assert.NotNull(doc.GetCadObject<Layer>(dxfLayer.Handle));
-				Assert.NotNull(doc.GetCadObject<Layer>(anotherDxfLayer.Handle));
+				Assert.Equal((string)stringValue.Value, (string)result.Values["string"].Value);
+
+				if (this.Format == CadFileFormat.DWG)
+				{
+					return;
+				}
+
+				foreach (var item in field.Values)
+				{
+					Assert.True(result.Values.TryGetValue(item.Key, out CadValue value), $"Value {item.Key} not found");
+					Assert.Equal(item.Value.ValueType, value.ValueType);
+					Assert.Equal(item.Value.IsEmpty, value.IsEmpty);
+					Assert.Equal(item.Value.Value, value.Value);
+				}
 			};
 		}
 

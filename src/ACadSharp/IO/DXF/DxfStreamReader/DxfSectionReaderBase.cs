@@ -1,4 +1,4 @@
-﻿using ACadSharp.Entities;
+using ACadSharp.Entities;
 
 using ACadSharp.IO.Templates;
 
@@ -1468,6 +1468,12 @@ internal abstract class DxfSectionReaderBase
 
 					break;
 
+				case 92:
+
+					//Size of the date data in 310
+
+					break;
+
 				case 93:
 
 					value.Flags = this._reader.ValueAsInt;
@@ -1477,6 +1483,25 @@ internal abstract class DxfSectionReaderBase
 				case 140:
 
 					value.SetValue(this._reader.ValueAsDouble);
+
+					break;
+
+				//[MERGE] upstream v3.8.64+: read the SYSTEMTIME date payload of code 310
+				case 310 when value.ValueType == CadValueType.Date:
+
+					{
+
+						byte[] array = this._reader.ValueAsBinaryChunk;
+
+						if (array.Length == 16)
+
+						{
+
+							value.SetValue(CadUtils.FromSystemTime(array));
+
+						}
+
+					}
 
 					break;
 
@@ -1766,7 +1791,11 @@ internal abstract class DxfSectionReaderBase
 
 				{
 
-					switch (placeholder.Flags)
+					//[MERGE] upstream #1447 (v3.8.69): Ignore the bit values (32, 64, 128) when picking the dimension type
+
+					DimensionType type = placeholder.Flags & ~(DimensionType.BlockReference | DimensionType.OrdinateTypeX | DimensionType.TextUserDefinedLocation);
+
+					switch (type)
 
 					{
 
@@ -1822,19 +1851,11 @@ internal abstract class DxfSectionReaderBase
 
 						case DimensionType.Ordinate:
 
-						case DimensionType.OrdinateTypeX:
-
-						case DimensionType.Ordinate | DimensionType.OrdinateTypeX:
-
 							tmp.SetDimensionObject(new DimensionOrdinate());
 
 							map.SubClasses.TryAdd(DxfSubclassMarker.OrdinateDimension, DxfClassMap.Create<DimensionOrdinate>());
 
 							break;
-
-						case DimensionType.BlockReference:
-
-						case DimensionType.TextUserDefinedLocation:
 
 						default:
 
@@ -5405,6 +5426,42 @@ internal abstract class DxfSectionReaderBase
 	protected bool tryAssignCurrentValue(object cadObject, DxfMap map)
 
 	{
+
+		//[MERGE] upstream #1447 (v3.8.69): Files before R13 have no subclass markers, the code can belong
+
+		//to any subclass of the object. The most derived subclass is checked first, its codes take
+
+		//precedence over the ones of its parents.
+
+		if (this._builder.Version < ACadVersion.AC1012)
+
+		{
+
+			this.currentSubclass = (cadObject as CadObject)?.SubclassMarker;
+
+
+
+			foreach (DxfClassMap classMap in map.SubClasses.Values.Reverse())
+
+			{
+
+				if (this.tryAssignCurrentValue(cadObject, classMap))
+
+				{
+
+					return true;
+
+				}
+
+			}
+
+
+
+			return false;
+
+		}
+
+
 
 		if (string.IsNullOrEmpty(this.currentSubclass))
 

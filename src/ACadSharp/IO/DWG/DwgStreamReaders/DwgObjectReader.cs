@@ -6598,6 +6598,9 @@ public void ApplyR2000Gradients()
 
 			switch (c.DxfName)
 			{
+				case DxfFileToken.AcIdBlockReference:
+					template = this.readInsert();
+					break;
 				case DxfFileToken.AcmPartRef:
 					template = this.readAcmPartRef();
 					break;

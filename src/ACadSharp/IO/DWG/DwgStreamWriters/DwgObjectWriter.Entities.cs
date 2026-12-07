@@ -2342,7 +2342,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		//Common:
 		//H SEQEND(hard owner)
 		// [FIX] The reference type should be HardOwnership (cadcodec write_polyface_mesh); previously wrote
-		// SoftPointer, inconsistent with writePolygonMesh.
+		// SoftPointer, inconsistent with writePolygonMesh. Upstream v3.8.68 (f0a030ec) applied the same fix.
 		this._writer.HandleReference(DwgReferenceType.HardOwnership, fm.Vertices.Seqend);
 	}
 
