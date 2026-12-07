@@ -1,4 +1,4 @@
-﻿using ACadSharp.IO.DWG.FileHeaders;
+using ACadSharp.IO.DWG.FileHeaders;
 using CSUtilities.Converters;
 using CSUtilities.IO;
 using CSUtilities.Text;
@@ -564,7 +564,11 @@ internal class DwgFileHeaderWriterAC18 : DwgFileHeaderWriterBase<DwgFileHeaderAC
 		//The map starts with the empty section (id 0), followed by the sections in descending id order
 		var emptySection = new DwgSectionDescriptor(string.Empty) { CompressedSize = 0, PageCount = 0, SectionId = 0 };
 		var orderedDescriptors = new List<DwgSectionDescriptor> { emptySection };
-		orderedDescriptors.AddRange(System.Linq.Enumerable.OrderByDescending(this.FileHeader.Descriptors.Values, d => d.SectionId));
+		//[MERGE-FIX] The fork's constructor pre-registers the empty section (Name = "") in
+		//FileHeader.Descriptors, so exclude it from the enumeration: upstream's emptySection
+		//already emits it. Otherwise the map would contain two empty-name descriptors and
+		//DwgReader.readFileHeaderAC18 would throw on the duplicate Descriptors key.
+		orderedDescriptors.AddRange(System.Linq.Enumerable.OrderByDescending(System.Linq.Enumerable.Where(this.FileHeader.Descriptors.Values, d => !string.IsNullOrEmpty(d.Name)), d => d.SectionId));
 
 		//0x00	4	Number of section descriptions(NumDescriptions)
 		swriter.WriteInt(orderedDescriptors.Count);
