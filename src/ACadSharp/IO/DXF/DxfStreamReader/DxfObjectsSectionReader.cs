@@ -2261,7 +2261,7 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 
 				do
 				{
-					if (unknownEntityTemplate != null && this._builder.KeepUnknownEntities)
+					if (unknownEntityTemplate != null && this._builder.Configuration.KeepUnknownEntities)
 					{
 						this.readCommonCodes(unknownEntityTemplate, out bool isExtendedData, map);
 						if (isExtendedData)

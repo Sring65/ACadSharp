@@ -1,4 +1,4 @@
-﻿﻿using ACadSharp.Attributes;
+﻿using ACadSharp.Attributes;
 
 using ACadSharp.Classes;
 
@@ -39,8 +39,17 @@ public partial class TableStyle : NonGraphicalObject, IDxfClassDefined
 	/// Gets the default TableStyle.
 
 	/// </summary>
-
-	public static TableStyle Default { get { return new TableStyle(DefaultName); } }
+	public static TableStyle Default
+	{
+		get
+		{
+			var def = new TableStyle(DefaultName)
+			{
+				Description = DefaultName,
+			};
+			return def;
+		}
+	}
 
 
 

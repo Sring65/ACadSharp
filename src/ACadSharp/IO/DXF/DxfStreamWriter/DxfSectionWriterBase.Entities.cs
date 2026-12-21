@@ -1,4 +1,4 @@
-﻿using ACadSharp.Entities;
+using ACadSharp.Entities;
 
 using ACadSharp.Entities.AecEntities;
 
@@ -114,7 +114,7 @@ internal abstract partial class DxfSectionWriterBase
 
 				this.writeInsert(insert);
 
-				break;
+				return;
 
 			case Leader leader:
 
@@ -212,7 +212,7 @@ internal abstract partial class DxfSectionWriterBase
 
 				}
 
-				break;
+				return;
 
 			case ProxyEntity proxyEntity:
 
@@ -374,9 +374,7 @@ internal abstract partial class DxfSectionWriterBase
 
 			case MechanicalEntity:
 
-			case Wall:
-
-			case Surface when this.Version < ACadVersion.AC1021:
+			case AecEntity:
 
 			case Solid3D when this.Version < ACadVersion.AC1014:
 
@@ -717,6 +715,10 @@ internal abstract partial class DxfSectionWriterBase
 		this._writer.Write(10, dim.DefinitionPoint, map);
 
 		this._writer.Write(11, dim.TextMiddlePoint, map);
+
+
+
+		this._writer.WriteIfNotDefault(51, dim.HorizontalDirection, 0.0, map);
 
 
 
@@ -1736,15 +1738,15 @@ internal abstract partial class DxfSectionWriterBase
 
 
 
+		this.writeExtendedData(insert.ExtendedData);
+
+
+
 		if (insert.HasAttributes)
 
 		{
 
 			this._writer.Write(66, 1);
-
-
-
-			//WARNING: Write extended data before attributes
 
 
 
@@ -2090,11 +2092,23 @@ internal abstract partial class DxfSectionWriterBase
 
 
 
+		bool writeIds = this.Version >= ACadVersion.AC1024 && polyline.Vertices.Any(vertex => vertex.Id != 0);
+
 		foreach (LwPolyline.Vertex v in polyline.Vertices)
 
 		{
 
 			this._writer.Write(10, v.Location);
+
+
+
+			if (writeIds)
+
+			{
+
+				this._writer.Write(91, v.Id);
+
+			}
 
 
 
@@ -3080,6 +3094,10 @@ internal abstract partial class DxfSectionWriterBase
 
 
 		this._writer.Write(210, polyline.Normal, map);
+
+
+
+		this.writeExtendedData(polyline.ExtendedData);
 
 
 
@@ -4143,6 +4161,16 @@ internal abstract partial class DxfSectionWriterBase
 
 
 
+		if (v is Vertex2D && this.Version >= ACadVersion.AC1024)
+
+		{
+
+			this._writer.WriteIfNotDefault(91, v.Id, 0);
+
+		}
+
+
+
 		if (v is VertexFaceRecord faceRecord)
 
 		{
@@ -4268,6 +4296,10 @@ internal abstract partial class DxfSectionWriterBase
 
 
 		this._writer.Write(112, vp.UcsYAxis, map);
+
+
+
+		this._writer.Write(79, (short)vp.UcsOrthographicType, map);
 
 	}
 

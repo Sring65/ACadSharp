@@ -9,7 +9,7 @@ public class DwgWriterSingleObjectTests : WriterSingleObjectTests
 {
 	public DwgWriterSingleObjectTests(ITestOutputHelper output) : base(output) { }
 
-	[Theory(Skip = "AC1014 not fully implemented.")]
+	[Theory()]
 	[MemberData(nameof(Data))]
 	public void WriteCasesAC1014(SingleCaseGenerator data)
 	{
@@ -87,7 +87,6 @@ public class DwgWriterSingleObjectTests : WriterSingleObjectTests
 
 			DwgReaderConfiguration readConfiguration = new DwgReaderConfiguration()
 			{
-				IgnoreProxyGraphics = false
 			};
 
 			CadDocument doc = null;

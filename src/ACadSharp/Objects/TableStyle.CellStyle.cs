@@ -1,4 +1,4 @@
-﻿using ACadSharp.Attributes;
+using ACadSharp.Attributes;
 
 
 
@@ -62,6 +62,8 @@ public partial class TableStyle
 
 					HasData = true,
 
+					Alignment = 2,
+
 					TextHeight = 0.18d,
 
 					BackgroundColor = new Color(0, 0, 0),
@@ -113,6 +115,8 @@ public partial class TableStyle
 					Id = 2,
 
 					HasData = true,
+
+					Alignment = 5,
 
 					TextHeight = 0.18d,
 
@@ -166,6 +170,8 @@ public partial class TableStyle
 
 					HasData = true,
 
+					Alignment = 5,
+
 					TextHeight = 0.25d,
 
 					BackgroundColor = new Color(0, 0, 0),
@@ -210,6 +216,10 @@ public partial class TableStyle
 
 					HasData = true,
 
+					Alignment = 1,
+
+					CellAlignment = CellAlignmentType.MiddleCenter,
+
 				};
 
 
@@ -242,7 +252,7 @@ public partial class TableStyle
 
 		[DxfCodeValue(63)]
 
-		public Color BackgroundColor { get; set; }
+		public Color BackgroundColor { get; set; } = Color.ByLayer;
 
 
 
@@ -262,7 +272,7 @@ public partial class TableStyle
 
 		/// </summary>
 
-		public double BottomMargin { get; set; }
+		public double BottomMargin { get; set; } = 0.06d;
 
 
 
@@ -298,7 +308,7 @@ public partial class TableStyle
 
 		/// </summary>
 
-		public CellContentLayoutFlags ContentLayoutFlags { get; set; }
+		public CellContentLayoutFlags ContentLayoutFlags { get; set; } = CellContentLayoutFlags.Flow;
 		public CellOverrideFlags OverrideFlags { get; set; }
 
 
@@ -334,7 +344,7 @@ public partial class TableStyle
 
 		[DxfCodeValue(283)]
 
-		public bool IsFillColorOn { get; set; }
+		public bool IsFillColorOn { get; set; } = false;
 
 
 
@@ -354,7 +364,7 @@ public partial class TableStyle
 
 		/// </summary>
 
-		public double MarginHorizontalSpacing { get; set; }
+		public double MarginHorizontalSpacing { get; set; } = 0.18d;
 
 
 
@@ -366,7 +376,7 @@ public partial class TableStyle
 
 		[DxfCodeValue(171)]
 
-		public MarginFlags MarginOverrideFlags { get; set; }
+		public MarginFlags MarginOverrideFlags { get; set; } = MarginFlags.Override;
 
 
 
@@ -376,7 +386,7 @@ public partial class TableStyle
 
 		/// </summary>
 
-		public double MarginVerticalSpacing { get; set; }
+		public double MarginVerticalSpacing { get; set; } = 0.18d;
 
 
 
@@ -408,7 +418,7 @@ public partial class TableStyle
 
 		/// </summary>
 
-		public double RightMargin { get; set; }
+		public double RightMargin { get; set; } = 0.06d;
 
 
 
@@ -466,7 +476,7 @@ public partial class TableStyle
 
 		[DxfCodeValue(90)]
 
-		public CellStyleType Type { get; set; }
+		public CellStyleType Type { get; set; } = CellStyleType.Table;
 
 
 

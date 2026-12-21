@@ -1,4 +1,4 @@
-﻿using ACadSharp.Header;
+using ACadSharp.Header;
 using ACadSharp.IO.DWG.DwgStreamReaders;
 using ACadSharp.Types.Units;
 using CSMath;
@@ -904,7 +904,7 @@ namespace ACadSharp.IO.DWG
 				//BL: Flags:
 				int flags = _reader.ReadBitLong();
 				//CELWEIGHT Flags & 0x001F
-				_header.CurrentEntityLineWeight = (LineWeightType)(flags & 0x1F);
+				_header.CurrentEntityLineWeight = CadUtils.ToValue((byte)(flags & 0x1F));
 				//ENDCAPS Flags & 0x0060 (bits 5-6, value 0-3)
 				_header.EndCaps = (short)((flags & 0x60) >> 5);
 				//JOINSTYLE Flags & 0x0180 (bits 7-8, value 0-3)

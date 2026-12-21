@@ -6,15 +6,20 @@ namespace ACadSharp.IO.DWG;
 
 internal class DwgDocumentBuilder : CadDocumentBuilder
 {
-	public DwgReaderConfiguration Configuration { get; }
-
-	public DwgHeaderHandlesCollection HeaderHandles { get; set; } = new();
+	/// <summary>
+	/// [PATCH] Concrete DWG reader configuration. Shadows the base <c>CadReaderConfiguration</c>
+	/// property so DWG-specific options (LazyPrefetchDepth, lazy-page cache, etc.) stay reachable
+	/// through <c>_builder.Configuration</c> without casts. Assigned in the constructor.
+	/// </summary>
+	public new DwgReaderConfiguration Configuration { get; }
 
 	public List<CadBlockRecordTemplate> BlockRecordTemplates { get; set; } = new();
 
-	public List<Entity> PaperSpaceEntities { get; } = new();
+	public DwgHeaderHandlesCollection HeaderHandles { get; set; } = new();
 
 	public List<Entity> ModelSpaceEntities { get; } = new();
+
+	public List<Entity> PaperSpaceEntities { get; } = new();
 
 	/// <summary>
 	/// [PATCH] Streaming scan mode: decoded entities are no longer added to the
@@ -33,14 +38,8 @@ internal class DwgDocumentBuilder : CadDocumentBuilder
 		this.BlockRecordTemplates.Clear();
 	}
 
-	public override bool KeepUnknownEntities => this.Configuration.KeepUnknownEntities;
-
-	public override bool KeepUnknownNonGraphicalObjects => this.Configuration.KeepUnknownNonGraphicalObjects;
-
-	public override bool IgnoreProxyGraphics => this.Configuration.IgnoreProxyGraphics;
-
 	public DwgDocumentBuilder(ACadVersion version, CadDocument document, DwgReaderConfiguration configuration)
-		: base(version, document)
+		: base(version, document, configuration)
 	{
 		this.Configuration = configuration;
 
@@ -94,5 +93,10 @@ internal class DwgDocumentBuilder : CadDocumentBuilder
 		base.BuildDocument();
 
 		this.HeaderHandles.UpdateHeader(this.DocumentToBuild.Header, this);
+
+		if (this.Configuration.CreateDefaults)
+		{
+			this.DocumentToBuild.CreateDefaults();
+		}
 	}
 }

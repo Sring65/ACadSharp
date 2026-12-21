@@ -1,4 +1,4 @@
-﻿using ACadSharp.Entities;
+using ACadSharp.Entities;
 using ACadSharp.IO.Templates;
 using ACadSharp.Objects;
 using ACadSharp.Tables;
@@ -9,13 +9,12 @@ namespace ACadSharp.IO.DXF;
 
 internal class DxfDocumentBuilder : CadDocumentBuilder
 {
-	public DxfReaderConfiguration Configuration { get; }
-
-	public override bool IgnoreProxyGraphics => this.Configuration.IgnoreProxyGraphics;
-
-	public override bool KeepUnknownEntities => this.Configuration.KeepUnknownEntities;
-
-	public override bool KeepUnknownNonGraphicalObjects => this.Configuration.KeepUnknownNonGraphicalObjects;
+	/// <summary>
+	/// [PATCH] Concrete DXF reader configuration. Shadows the base <c>CadReaderConfiguration</c>
+	/// property so DXF-specific options (ReadXData, InternXDataStrings, GCEveryNEntities, etc.)
+	/// stay reachable through <c>_builder.Configuration</c> without casts. Assigned in the ctor.
+	/// </summary>
+	public new DxfReaderConfiguration Configuration { get; }
 
 	public HashSet<Entity> ModelSpaceEntities { get; } = new();
 
@@ -23,7 +22,8 @@ internal class DxfDocumentBuilder : CadDocumentBuilder
 
 	public List<CadTemplate> OrphanTemplates { get; set; } = new();
 
-	public DxfDocumentBuilder(ACadVersion version, CadDocument document, DxfReaderConfiguration configuration) : base(version, document)
+	public DxfDocumentBuilder(ACadVersion version, CadDocument document, DxfReaderConfiguration configuration)
+		: base(version, document, configuration)
 	{
 		this.Configuration = configuration;
 

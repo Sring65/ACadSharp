@@ -34,13 +34,9 @@ public abstract class CadReaderConfiguration
 	public bool KeepUnknownNonGraphicalObjects { get; set; } = false;
 
 	/// <summary>
-	/// If set to true the reader will skip the proxy graphics section.
+	/// Create the defaults at the end of the reading operation.
 	/// </summary>
-	/// <value>
-	/// default: true
-	/// </value>
-	[System.Obsolete("This property is deprecated and will be removed in future versions.")]
-	public bool IgnoreProxyGraphics { get; set; } = true;
+	public bool CreateDefaults { get; set; } = false;
 
 	/// <summary>
 	/// Additional directories where the shape files (<c>.shx</c>) referenced by the

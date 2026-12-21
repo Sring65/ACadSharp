@@ -2471,8 +2471,10 @@ namespace ACadSharp.IO.DWG
 
 				//Isbylayerlt B 1 if bylayer linetype, else 0
 				if (!this._objectReader.ReadBit())
+				{
 					//6 [LTYPE (hard pointer)] (present if Isbylayerlt is 0)
 					template.LineTypeHandle = this.handleReference();
+				}
 			}
 
 			//R13-R2000 Only:
@@ -4660,9 +4662,9 @@ public void ApplyR2000Gradients()
 			//Drawing dir BS 72 Left to right, etc.; see DXF doc
 			mtext.DrawingDirection = (DrawingDirectionType)this._objectReader.ReadBitShort();
 			//Extents ht BD ---Undocumented and not present in DXF or entget
-			this._objectReader.ReadBitDouble();
+			mtext.VerticalHeight = this._objectReader.ReadBitDouble();
 			//Extents wid BD ---Undocumented and not present in DXF or entget
-			this._objectReader.ReadBitDouble();
+			mtext.HorizontalWidth = this._objectReader.ReadBitDouble();
 			//Text TV 1 All text in one long string
 			mtext.Value = this._textReader.ReadVariableText();
 

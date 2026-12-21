@@ -1,4 +1,5 @@
 using ACadSharp.Exceptions;
+using ACadSharp.IO.DWG.DwgStreamReaders;
 using CSMath;
 using CSUtilities.Converters;
 using CSUtilities.IO;
@@ -146,9 +147,11 @@ namespace ACadSharp.IO.DWG
 				case ACadVersion.AC1002:
 				case ACadVersion.AC1003:
 				case ACadVersion.AC1004:
+					throw new CadNotSupportedException(version);
 				case ACadVersion.AC1006:
 				case ACadVersion.AC1009:
-					throw new CadNotSupportedException(version);
+					reader = new DwgStreamReaderAC09(stream, resetPositon);
+					break;
 				case ACadVersion.AC1012:
 				case ACadVersion.AC1014:
 					reader = new DwgStreamReaderAC12(stream, resetPositon);
@@ -1026,6 +1029,20 @@ namespace ACadSharp.IO.DWG
 			else
 				str = string.Empty;
 			return str;
+		}
+
+		/// <inheritdoc/>
+		public string ReadFixedText(int length)
+		{
+			string text = this.ReadString(length, this.Encoding);
+
+			int end = text.IndexOf('\0');
+			if (end >= 0)
+			{
+				text = text.Substring(0, end);
+			}
+
+			return text;
 		}
 
 		/// <inheritdoc/>

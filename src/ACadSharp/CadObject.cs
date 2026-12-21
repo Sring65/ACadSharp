@@ -37,7 +37,6 @@ public abstract class CadObject : IHandledCadObject
 
 			return this._extendedData;
 		}
-
 		private set
 		{
 			this._extendedData = value;
@@ -192,21 +191,16 @@ public abstract class CadObject : IHandledCadObject
 
 		//Collections
 		clone._reactors = null;
-		// [PATCH] Upstream lazily initializes ExtendedData (null = created on demand), which would
-		// silently drop all XData on clone (MemberwiseClone alone would share the original's
-		// internal dictionary, hence the explicit null). The downstream consumer's cross-document
-		// clones (external DXF blocks, e.g. the frame logo with gradient-hatch XData) rely on the
-		// clone keeping its XData; the target document re-keys the AppId entries on registration.
-		// Copy the entries (value objects are read-only during writing, so sharing them is safe).
+		clone.XDictionary = this._xdictionary?.CloneTyped();
+
 		if (this._extendedData != null)
 		{
 			clone._extendedData = new ExtendedDataDictionary(clone);
-			foreach (var kv in this.ExtendedData)
+			foreach (var item in this._extendedData)
 			{
-				clone._extendedData.Add(kv.Key, kv.Value);
+				clone.ExtendedData.Add(item.Key.Name, item.Value.Clone());
 			}
 		}
-		clone.XDictionary = this._xdictionary?.CloneTyped();
 
 		return clone;
 	}

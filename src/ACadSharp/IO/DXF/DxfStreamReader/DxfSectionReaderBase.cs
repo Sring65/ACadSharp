@@ -570,7 +570,7 @@ internal abstract class DxfSectionReaderBase
 
 				{
 
-					if (unknownEntityTemplate != null && this._builder.KeepUnknownEntities)
+					if (unknownEntityTemplate != null && this._builder.Configuration.KeepUnknownEntities)
 
 					{
 
@@ -5441,23 +5441,9 @@ internal abstract class DxfSectionReaderBase
 
 
 
-			foreach (DxfClassMap classMap in map.SubClasses.Values.Reverse())
+			//Files before R13 have no subclass markers, the code can belong to any subclass of the object.
 
-			{
-
-				if (this.tryAssignCurrentValue(cadObject, classMap))
-
-				{
-
-					return true;
-
-				}
-
-			}
-
-
-
-			return false;
+			return this.tryAssignToAnySubclass(cadObject, map);
 
 		}
 
@@ -5467,7 +5453,11 @@ internal abstract class DxfSectionReaderBase
 
 		{
 
-			return false;
+			//No subclass marker has been read for the object, as in a file written without them,
+
+			//so the code can belong to any subclass of the object, as in a file before R13.
+
+			return this.tryAssignToAnySubclass(cadObject, map);
 
 		}
 
@@ -5488,6 +5478,34 @@ internal abstract class DxfSectionReaderBase
 			return false;
 
 		}
+
+	}
+
+
+
+	private bool tryAssignToAnySubclass(object cadObject, DxfMap map)
+
+	{
+
+		//The most derived subclass is checked first, its codes take precedence over the ones of its parents.
+
+		foreach (DxfClassMap classMap in map.SubClasses.Values.Reverse())
+
+		{
+
+			if (this.tryAssignCurrentValue(cadObject, classMap))
+
+			{
+
+				return true;
+
+			}
+
+		}
+
+
+
+		return false;
 
 	}
 
