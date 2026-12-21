@@ -1294,11 +1294,15 @@ namespace ACadSharp.IO.DWG
 				{
 					//Entries	//TODO: necessary to store the insert handles??
 					// [PATCH] Low-memory partial read: InsertHandles is dead storage on the DWG path (never consumed by the
-					// build or write phases). When child expansion is suppressed (block definitions / paper space in a lazy
-					// read), store the handle values without enqueuing them — otherwise every decoded block record drags all
-					// of its inserted instances (and their subtrees) into the BFS. Full reads are unaffected: the INSERT
-					// objects are already in the BFS and handleReference() dedups against _readedObjects.
-					template.InsertHandles.Add(suppressOwnedExpand ? this._handlesReader.HandleReference() : this.handleReference());
+					// build or write phases — the streaming writer rebuilds this list from the Insert entities themselves).
+					// NEVER enqueue these handles, suppressed or not: a block record's insert list holds every INSERT instance
+					// in the drawing (tens of thousands for common symbols), and enqueuing them drags the whole instance
+					// population into the BFS. This is what made the block-closure read (seed blocks expanded with
+					// suppressBlockExpand=false) decode 418k INSERTs for 40 seed blocks — the instances are not block content.
+					// INSERT entities stay reachable through their OWNING block records' owned-object lists (enqueued by the
+					// owned-objects loop above whenever expansion is on), so full reads decode the identical object set;
+					// lazy reads simply keep the instance handles as stored values, exactly as the suppressed path already did.
+					template.InsertHandles.Add(this._handlesReader.HandleReference());
 				}
 				//Layout Handle H(hard pointer)
 				template.LayoutHandle = this.handleReference();
