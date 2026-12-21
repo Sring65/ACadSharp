@@ -637,7 +637,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 				switch (pline)
 				{
 					case PolyfaceMesh faceMesh:
-						this.alignVertexLayerToOwner(faceMesh);
+						this.alignVertexPropertiesToOwner(faceMesh);
 						this.writePolyfaceMesh(faceMesh);
 						// [FIX] Child-entity chain order aligned with cadcodec (vertices first, faces after):
 						// For R13-R2000 the first/last handle semantics are first = first vertex, last = last face;
@@ -647,19 +647,19 @@ internal partial class DwgObjectWriter : DwgSectionIO
 						seqend = faceMesh.Vertices.Seqend;
 						break;
 					case Polyline2D pline2d:
-						this.alignVertexLayerToOwner(pline2d);
+						this.alignVertexPropertiesToOwner(pline2d);
 						this.writePolyline2D(pline2d);
 						children.AddRange(pline2d.Vertices);
 						seqend = pline2d.Vertices.Seqend;
 						break;
 					case Polyline3D pline3d:
-						this.alignVertexLayerToOwner(pline3d);
+						this.alignVertexPropertiesToOwner(pline3d);
 						this.writePolyline3D(pline3d);
 						children.AddRange(pline3d.Vertices);
 						seqend = pline3d.Vertices.Seqend;
 						break;
 					case PolygonMesh polygonMesh:
-						this.alignVertexLayerToOwner(polygonMesh);
+						this.alignVertexPropertiesToOwner(polygonMesh);
 						this.writePolygonMesh(polygonMesh);
 						children.AddRange(polygonMesh.Vertices);
 						seqend = polygonMesh.Vertices.Seqend;
@@ -3760,19 +3760,24 @@ internal partial class DwgObjectWriter : DwgSectionIO
 	}
 
 	/// <summary>
-	/// Before writing a polyline/mesh, align the sub-vertex layers to the owner layer, eliminating the AUDIT
-	/// "AcDbPolygonMeshVertex layer != owner's" error (equivalent to AutoCAD AUDIT's automatic repair).
+	/// Before writing a polyline/mesh, align the sub-vertex (and SEQEND) layer and linetype to the owner,
+	/// eliminating the AUDIT errors "AcDb3dPolylineVertex linetype != owner's", "AcDbPolygonMeshVertex layer != owner's"
+	/// and "AcDbSequenceEnd Null Layer Redirected" (equivalent to AutoCAD AUDIT's automatic repair).
 	/// </summary>
 	/// <remarks>
-	/// Root cause: read-side assembly is done in two steps — first <c>build()</c> (onAddVertices→MatchProperties syncs the vertex layer to the
-	/// owner's "at that time" layer, which is often still the default "0"), then each vertex template's own <c>build()</c> writes the vertex layer back
-	/// per the source file (e.g. "0"), overwriting the sync result, so the end state is owner = real layer, some vertices = leftover "0".
-	/// The source file itself is in the corrupted state "vertex layer != owner layer", and the ACadSharp reader faithfully preserves that inconsistency.
-	/// At this point the write side has fully parsed the document and the owner layer is fixed — the only reliable normalization point: set each sub-vertex layer to the owner
-	/// layer (semantically in AutoCAD vertices are not independent of the owner layer), and writing clears this AUDIT error.
-	/// Honors <see cref="Polyline{T}.MatchVerticesEntityProperties"/>: when false, keep the original layer (respecting explicit intent).
+	/// Root cause: read-side assembly is done in two steps — first <c>build()</c> (onAddVertices→MatchProperties syncs the vertex
+	/// properties to the owner's "at that time" properties, which are often still the defaults "0"/ByLayer), then each vertex template's own
+	/// <c>build()</c> writes the vertex properties back per the source file, overwriting the sync result, so the end state is
+	/// owner = real layer/linetype, some vertices = leftover "0"/ByLayer. The source file itself is in the corrupted state
+	/// "vertex properties != owner properties", and the ACadSharp reader faithfully preserves that inconsistency. The same inconsistency
+	/// arises when a polyline is rebuilt programmatically (vertices added before the owner linetype is set, e.g. BreakP3Parts in the
+	/// clip pipeline), and the SEQEND created by <c>SeqendCollection</c> never gets a layer at all.
+	/// At this point the write side has fully parsed the document and the owner properties are fixed — the only reliable normalization
+	/// point: set each sub-vertex and the SEQEND layer/linetype to the owner's (semantically in AutoCAD vertices and SEQEND are not
+	/// independent of the owner), and writing clears these AUDIT errors.
+	/// Honors <see cref="Polyline{T}.MatchVerticesEntityProperties"/>: when false, keep the original properties (respecting explicit intent).
 	/// </remarks>
-	private void alignVertexLayerToOwner<T>(Polyline<T> pline) where T : Vertex
+	private void alignVertexPropertiesToOwner<T>(Polyline<T> pline) where T : Vertex
 	{
 		if (!pline.MatchVerticesEntityProperties)
 		{
@@ -3780,7 +3785,8 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		}
 
 		var ownerLayer = pline.Layer;
-		if (ownerLayer == null)
+		var ownerLineType = pline.LineType;
+		if (ownerLayer == null || ownerLineType == null)
 		{
 			return;
 		}
@@ -3790,6 +3796,25 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			if (v.Layer != ownerLayer)
 			{
 				v.Layer = ownerLayer;
+			}
+
+			if (v.LineType != ownerLineType)
+			{
+				v.LineType = ownerLineType;
+			}
+		}
+
+		var seqend = pline.Vertices.Seqend;
+		if (seqend != null)
+		{
+			if (seqend.Layer != ownerLayer)
+			{
+				seqend.Layer = ownerLayer;
+			}
+
+			if (seqend.LineType != ownerLineType)
+			{
+				seqend.LineType = ownerLineType;
 			}
 		}
 	}
