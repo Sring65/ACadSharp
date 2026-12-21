@@ -7,6 +7,7 @@ using ACadSharp;
 using ACadSharp.Classes;
 using ACadSharp.IO;
 using ACadSharp.IO.DWG;
+using ACadSharp.IO.DWG.DwgStreamReaders;
 using ACadSharp.IO.DWG.FileHeaders;
 using Xunit;
 
