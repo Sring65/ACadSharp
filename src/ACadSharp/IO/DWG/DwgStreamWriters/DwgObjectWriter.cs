@@ -903,7 +903,10 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			this._writer.SavePositonForSize();
 
 		//[Owner ref handle (soft pointer)]
-		this._writer.HandleReference(DwgReferenceType.SoftPointer, cadObject.Owner.Handle);
+		// [PATCH] Owner may be null for objects only referenced indirectly (e.g. a
+		// dictionary DefaultEntry created without being added to a collection); write
+		// a null handle instead of throwing NullReferenceException.
+		this._writer.HandleReference(DwgReferenceType.SoftPointer, cadObject.Owner?.Handle ?? 0uL);
 
 		//write the cad object reactors
 		this.writeReactorsAndDictionaryHandle(cadObject);

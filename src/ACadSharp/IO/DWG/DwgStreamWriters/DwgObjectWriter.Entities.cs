@@ -917,7 +917,16 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		//Solidfill B 70 1 if solidfill, else 0
 		this._writer.WriteBit(hatch.IsSolid);
 		//Associative B 71 1 if associative, else 0
-		this._writer.WriteBit(hatch.IsAssociative);
+		// [PATCH] An associative hatch requires boundary object handles on every path; derived
+		// paths without source entities are only valid when non-associative (AUDIT reports
+		// "Boundary Undefined" and fixes it by removing associativity). Write the flag as 0
+		// when any path lacks boundary handles, preserving the derived geometry. In streaming
+		// writes a boundary entity may not have been assigned a handle yet (Handle == 0), in
+		// which case the handle written below would be 0 and AutoCAD rejects the boundary the
+		// same way, so require non-zero handles too.
+		bool allPathsHaveBoundaryHandles = hatch.Paths.Count > 0
+			&& hatch.Paths.All(p => p.Entities.Count > 0 && p.Entities.All(e => e.Handle != 0));
+		this._writer.WriteBit(hatch.IsAssociative && allPathsHaveBoundaryHandles);
 
 		//Numpaths BL 91 Number of paths enclosing the hatch
 		this._writer.WriteBitLong(hatch.Paths.Count);

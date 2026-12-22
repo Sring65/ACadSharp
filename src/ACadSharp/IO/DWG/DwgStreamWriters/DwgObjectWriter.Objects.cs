@@ -628,8 +628,26 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		//lacked BS+RC → AutoCAD reported eDwgObjectImproperlyRead and dropped the object (.adt handle E).
 		this.writeDictionary(dictionary, isWithDefault: true);
 
-		//H 7 Default entry (hard pointer)
-		this._writer.HandleReference(DwgReferenceType.HardPointer, dictionary.DefaultEntry);
+		// [PATCH] Enqueue the default entry so it is actually written: previously only its
+		// handle was emitted while the object itself was never queued (writeDictionary only
+		// enqueues the dictionary Entries), leaving a dangling handle that AutoCAD reports as
+		// "Error 13 (eUnknownHandle) Object discarded" (.adt handle E, ACAD_PLOTSTYLENAME).
+		// Write a null handle instead when the entry is skipped or not a queueable object.
+		CadObject defaultEntry = dictionary.DefaultEntry;
+		if (defaultEntry is NonGraphicalObject nonGraphical && !this.skipEntry(nonGraphical))
+		{
+			if (!dictionary.EntryHandles.Contains(nonGraphical.Handle))
+			{
+				this.enqueueValidObject(nonGraphical);
+			}
+
+			//H 7 Default entry (hard pointer)
+			this._writer.HandleReference(DwgReferenceType.HardPointer, defaultEntry);
+		}
+		else
+		{
+			this._writer.HandleReference(DwgReferenceType.HardPointer, null);
+		}
 	}
 
 	private void writeCadValue(CadValue value)
