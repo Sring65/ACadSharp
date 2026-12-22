@@ -1488,9 +1488,30 @@ internal partial class DwgObjectWriter : DwgSectionIO
 
 	private void writeExtendedDataEntry(AppId app, ExtendedData entry)
 	{
+		// [PATCH] Drop handle references to objects that skipEntry will not write (e.g. VisualStyle,
+		// restored to the skip list): otherwise the handle is emitted for an object that never
+		// appears in the file and AutoCAD reports "XData Handle Unknown Null" on AUDIT.
+		var records = new List<ExtendedDataRecord>();
+		foreach (ExtendedDataRecord record in entry.Records)
+		{
+			if (record is IExtendedDataHandleReference handleRef
+				&& handleRef.ResolveReference(this._document) is NonGraphicalObject skippedTarget
+				&& this.skipEntry(skippedTarget, out _))
+			{
+				continue;
+			}
+
+			records.Add(record);
+		}
+
+		if (records.Count == 0)
+		{
+			return;
+		}
+
 		using (MemoryStream mstream = new MemoryStream())
 		{
-			foreach (ExtendedDataRecord record in entry.Records)
+			foreach (ExtendedDataRecord record in records)
 			{
 				//Each data item has a 1-byte code (DXF group code minus 1000) followed by the value.
 				mstream.WriteByte((byte)(record.Code - 1000));

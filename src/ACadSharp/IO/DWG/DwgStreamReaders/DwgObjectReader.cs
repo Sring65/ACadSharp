@@ -8005,8 +8005,8 @@ public void ApplyR2000Gradients()
 						break;
 					//01 – 41 value is 1.0, 2 DD’s are present, each using 1.0 as the default value, representing the 42 and 43 values.
 					case 1:
-						insert.YScale = this._objectReader.ReadBitDoubleWithDefault(insert.XScale);
-						insert.ZScale = this._objectReader.ReadBitDoubleWithDefault(insert.XScale);
+						insert.YScale = this._objectReader.ReadBitDoubleWithDefault(1.0);
+						insert.ZScale = this._objectReader.ReadBitDoubleWithDefault(1.0);
 						break;
 					//10 – 41 value stored as a RD, and 42 & 43 values are not stored, assumed equal to 41 value.
 					case 2:

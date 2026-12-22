@@ -53,6 +53,14 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			case UnknownNonGraphicalObject:
 			case ProxyObject:
 				return true;
+			// [PATCH] VisualStyle is intentionally skipped again: upstream's writeVisualStyle
+			// (cbedc4a14/785d5132f/2220648b7) emits an undocumented, exploration-based layout
+			// that AutoCAD rejects with Error 67 (eDwgObjectImproperlyRead) and discards on
+			// open (handle FA). Skipping it (as before the merge) keeps generated DWGs
+			// opening and saving cleanly; the ACAD_VISUALSTYLE dictionary entry is skipped
+			// with it, avoiding a dangling pointer.
+			case VisualStyle:
+				return true;
 			// R14 (AC1014) does not support the AcDbTableStyle object: AutoCAD R14 has no tables/table styles,
 			// and writing one is judged "uncorrectable" by AUDIT. Skip the object and its entry in the
 			// ACAD_TABLESTYLE dictionary here (writeDictionary calls skipEntry, which also skips it, avoiding a dangling pointer).
